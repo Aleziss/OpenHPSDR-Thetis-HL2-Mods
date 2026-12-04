@@ -35,7 +35,7 @@ This repository contains modifications to [MI0BOT's OpenHPSDR-Thetis](https://gi
 |---|---|---|
 | Auto tune with `CTRL+TUN` | ✅ | ✅ |
 | Auto tune time limit | ~20 s | **~35 s** (longer than the IO Board firmware safety timeout of 30 s) |
-| **TUNE button on the tuner** starts the tune (no `CTRL+TUN` needed) | ❌ | ✅ |
+| **TUNE button on the tuner** starts the tune (no `CTRL+TUN` needed) — for tuners that have one, like the LDG; the Icom AH-4 has no controls | ❌ | ✅ |
 | **`SHIFT+TUN`** sends the tuner reset/bypass command | ❌ | ✅ |
 | **CAT commands** `ZZTT` (auto tune) and `ZZTY` (tuner reset/bypass) | ❌ | ✅ |
 | **MIDI commands** "HL2 Auto Tune" and "HL2 Tuner Reset/Bypass" | ❌ | ✅ |
@@ -96,6 +96,8 @@ Everything else in Thetis is unchanged. All modifications are marked with `// VA
 ### TUNE button on the tuner
 
 Press the TUNE button on the LDG tuner: TUN changes to **AUTO** in Thetis, Thetis transmits the tune carrier while the tuner needs it, and stops when the tuner is done. No `CTRL+TUN` needed.
+
+This applies to tuners that have their own TUNE button, like the LDG. The Icom AH-4 is a remote tuner with no controls: it is always started by the radio, here with `CTRL+TUN`, `ZZTT` or the MIDI command.
 
 If a tune fails, the LDG gives up by itself after about 22 s (measured on 80 m with a 40 m antenna) and Thetis stops transmitting. The LDG does not report a failed tune on its radio port: only its front panel LEDs show it.
 
