@@ -133,7 +133,7 @@ On the LDG AT-1000 Pro II, the length of the press chooses the action:
 
 | Press | Action |
 |---|---|
-| Less than 250 ms | Bypass |
+| Less than 250 ms | Toggle Bypass/Enable |
 | 250 ms to 2.5 s | Normal tune (uses the tuning memory) |
 | More than 2.5 s | Full retune (ignores the memory) |
 
