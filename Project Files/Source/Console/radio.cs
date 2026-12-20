@@ -2526,6 +2526,9 @@ namespace Thetis
 			TXAMAsymRun = tx_am_asym_run;
 			TXAMAsymPosPeak = tx_am_asym_pos_peak;
 			TXAMAsymNegLimit = tx_am_asym_neg_limit;
+			// VA2CST - AM asymmetry PS guard - begin
+			TXAMAsymCeiling = tx_am_asym_ceiling;
+			// VA2CST - AM asymmetry PS guard - end
 			// VA2CST - AM asymmetry - end
 			// VA2CST - AM carrier control - begin
 			TXAMCarrierCtrlMode = tx_am_cc_mode;
@@ -3050,6 +3053,27 @@ namespace Thetis
 				}
 			}
 		}
+
+		// VA2CST - AM asymmetry PS guard - begin
+		private double tx_am_asym_ceiling_dsp = 0.97;
+		private double tx_am_asym_ceiling = 0.97;
+		public double TXAMAsymCeiling
+		{
+			get { return tx_am_asym_ceiling; }
+			set
+			{
+				tx_am_asym_ceiling = value;
+				if (update)
+				{
+					if (value != tx_am_asym_ceiling_dsp || force)
+					{
+						WDSP.SetTXAAMAsymCeiling(WDSP.id(thread, 0), value);
+						tx_am_asym_ceiling_dsp = value;
+					}
+				}
+			}
+		}
+		// VA2CST - AM asymmetry PS guard - end
 		// VA2CST - AM asymmetry - end
 
 		// VA2CST - AM carrier control - begin

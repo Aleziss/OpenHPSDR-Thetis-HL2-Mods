@@ -41,6 +41,9 @@ typedef struct _ammod
 	int    asym_run;     // asymmetric AM enable
 	double pos_peak;     // positive peak modulation (1.0 = 100%, 1.5 = 150%)
 	double neg_limit;    // negative modulation limit (0.95 = 95%)
+	// VA2CST - AM asymmetry PS guard - begin
+	double ceiling;      // soft envelope ceiling for asymmetric AM (0.97 = 97% of full scale)
+	// VA2CST - AM asymmetry PS guard - end
 	// VA2CST - AM asymmetry - end
 	// VA2CST - AM carrier control - begin
 	int    cc_mode;      // carrier control: 0 = off, 1 = AMC (reduce on loud audio), 2 = DCC (reduce on silence)
@@ -78,6 +81,10 @@ extern __declspec (dllexport) void SetTXAAMAsymRun (int channel, int run);
 extern __declspec (dllexport) void SetTXAAMAsymPosPeak (int channel, double pos_peak);
 
 extern __declspec (dllexport) void SetTXAAMAsymNegLimit (int channel, double neg_limit);
+
+// VA2CST - AM asymmetry PS guard - begin
+extern __declspec (dllexport) void SetTXAAMAsymCeiling (int channel, double ceiling);
+// VA2CST - AM asymmetry PS guard - end
 // VA2CST - AM asymmetry - end
 
 // VA2CST - AM carrier control - begin

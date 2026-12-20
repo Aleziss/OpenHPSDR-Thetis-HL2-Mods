@@ -51,6 +51,9 @@ AMMOD create_ammod (int run, int mode, int size, double* in, double* out, double
 	a->asym_run = 0;
 	a->pos_peak = 1.5;
 	a->neg_limit = 0.95;
+	// VA2CST - AM asymmetry PS guard - begin
+	a->ceiling = 0.97;
+	// VA2CST - AM asymmetry PS guard - end
 	// VA2CST - AM asymmetry - end
 	// VA2CST - AM carrier control - begin
 	a->cc_mode = 0;
@@ -117,6 +120,20 @@ void xammod (AMMOD a)
 					else if (s < -a->neg_limit * c)
 						s = -a->neg_limit * c;	// negative half: never below (1 - neg_limit) of the (effective) carrier
 					env = c + s;
+					// VA2CST - AM asymmetry PS guard - begin
+					// Soft-knee ceiling (asymmetry only). A hard clip at 1.0 makes sharp
+					// corners that ring above full scale after the output resampler, so
+					// voice peaks exceed the PureSignal calibration range (GetPk > SetPk).
+					// Peaks are rounded smoothly toward the ceiling instead; the knee
+					// starts at 85% of the ceiling, below that the signal is unchanged.
+					if (a->asym_run)
+					{
+						double knee = 0.85 * a->ceiling;
+						double span = a->ceiling - knee;
+						if (env > knee && span > 0.0)
+							env = knee + span * tanh ((env - knee) / span);
+					}
+					// VA2CST - AM asymmetry PS guard - end
 					// Safety clamp: never exceed full scale or go below zero
 					if (env > 1.0) env = 1.0;
 					if (env < 0.0) env = 0.0;
@@ -205,6 +222,18 @@ SetTXAAMAsymNegLimit (int channel, double neg_limit)
 	txa[channel].ammod.p->neg_limit = neg_limit;
 	LeaveCriticalSection (&ch[channel].csDSP);
 }
+
+// VA2CST - AM asymmetry PS guard - begin
+PORT void
+SetTXAAMAsymCeiling (int channel, double ceiling)
+{
+	if (ceiling < 0.5) ceiling = 0.5;
+	if (ceiling > 1.0) ceiling = 1.0;
+	EnterCriticalSection (&ch[channel].csDSP);
+	txa[channel].ammod.p->ceiling = ceiling;
+	LeaveCriticalSection (&ch[channel].csDSP);
+}
+// VA2CST - AM asymmetry PS guard - end
 // VA2CST - AM asymmetry - end
 
 // VA2CST - AM carrier control - begin

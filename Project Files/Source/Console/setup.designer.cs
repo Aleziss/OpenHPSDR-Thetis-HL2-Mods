@@ -2474,6 +2474,11 @@
             this.lblAMAsymNegLimit = new System.Windows.Forms.LabelTS();
             this.udAMAsymNegLimit = new System.Windows.Forms.NumericUpDownTS();
             this.lblAMAsymNegLimitUnit = new System.Windows.Forms.LabelTS();
+            // VA2CST - AM asymmetry PS guard - begin
+            this.lblAMAsymCeiling = new System.Windows.Forms.LabelTS();
+            this.udAMAsymCeiling = new System.Windows.Forms.NumericUpDownTS();
+            this.lblAMAsymCeilingUnit = new System.Windows.Forms.LabelTS();
+            // VA2CST - AM asymmetry PS guard - end
             // VA2CST - AM asymmetry - end
             // VA2CST - AM carrier control - begin
             this.grpAMCarrierCtrl = new System.Windows.Forms.GroupBoxTS();
@@ -5101,6 +5106,7 @@
             this.grpAMAsym.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.udAMAsymPosPeak)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.udAMAsymNegLimit)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.udAMAsymCeiling)).BeginInit(); // VA2CST - AM asymmetry PS guard
             // VA2CST - AM asymmetry - end
             // VA2CST - AM carrier control - begin
             this.grpAMCarrierCtrl.SuspendLayout();
@@ -40711,9 +40717,14 @@
             this.grpAMAsym.Controls.Add(this.lblAMAsymNegLimit);
             this.grpAMAsym.Controls.Add(this.udAMAsymNegLimit);
             this.grpAMAsym.Controls.Add(this.lblAMAsymNegLimitUnit);
+            // VA2CST - AM asymmetry PS guard - begin
+            this.grpAMAsym.Controls.Add(this.lblAMAsymCeiling);
+            this.grpAMAsym.Controls.Add(this.udAMAsymCeiling);
+            this.grpAMAsym.Controls.Add(this.lblAMAsymCeilingUnit);
+            // VA2CST - AM asymmetry PS guard - end
             this.grpAMAsym.Location = new System.Drawing.Point(338, 262);
             this.grpAMAsym.Name = "grpAMAsym";
-            this.grpAMAsym.Size = new System.Drawing.Size(201, 100);
+            this.grpAMAsym.Size = new System.Drawing.Size(201, 128); // VA2CST - AM asymmetry PS guard: was 100, one more row
             this.grpAMAsym.TabIndex = 46;
             this.grpAMAsym.TabStop = false;
             this.grpAMAsym.Text = "AM Transmit Asymmetry";
@@ -40831,6 +40842,59 @@
             this.lblAMAsymNegLimitUnit.Size = new System.Drawing.Size(21, 13);
             this.lblAMAsymNegLimitUnit.TabIndex = 6;
             this.lblAMAsymNegLimitUnit.Text = "(%)";
+            // VA2CST - AM asymmetry PS guard - begin
+            // 
+            // lblAMAsymCeiling
+            // 
+            this.lblAMAsymCeiling.AutoSize = true;
+            this.lblAMAsymCeiling.Image = null;
+            this.lblAMAsymCeiling.Location = new System.Drawing.Point(6, 99);
+            this.lblAMAsymCeiling.Name = "lblAMAsymCeiling";
+            this.lblAMAsymCeiling.Size = new System.Drawing.Size(66, 13);
+            this.lblAMAsymCeiling.TabIndex = 7;
+            this.lblAMAsymCeiling.Text = "Peak ceiling:";
+            // 
+            // udAMAsymCeiling
+            // 
+            this.udAMAsymCeiling.Enabled = false;
+            this.udAMAsymCeiling.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            this.udAMAsymCeiling.Location = new System.Drawing.Point(100, 97);
+            this.udAMAsymCeiling.Maximum = new decimal(new int[] {
+            100,
+            0,
+            0,
+            0});
+            this.udAMAsymCeiling.Minimum = new decimal(new int[] {
+            80,
+            0,
+            0,
+            0});
+            this.udAMAsymCeiling.Name = "udAMAsymCeiling";
+            this.udAMAsymCeiling.Size = new System.Drawing.Size(53, 20);
+            this.udAMAsymCeiling.TabIndex = 8;
+            this.udAMAsymCeiling.TinyStep = false;
+            this.toolTip1.SetToolTip(this.udAMAsymCeiling, "Soft ceiling for the AM envelope, in percent of full scale. With PureSignal, set it so voice peaks do not exceed the 2TON calibration: GetPk should stay at or below SetPk. Default 97.");
+            this.udAMAsymCeiling.Value = new decimal(new int[] {
+            97,
+            0,
+            0,
+            0});
+            this.udAMAsymCeiling.ValueChanged += new System.EventHandler(this.udAMAsymCeiling_ValueChanged);
+            // 
+            // lblAMAsymCeilingUnit
+            // 
+            this.lblAMAsymCeilingUnit.AutoSize = true;
+            this.lblAMAsymCeilingUnit.Image = null;
+            this.lblAMAsymCeilingUnit.Location = new System.Drawing.Point(159, 99);
+            this.lblAMAsymCeilingUnit.Name = "lblAMAsymCeilingUnit";
+            this.lblAMAsymCeilingUnit.Size = new System.Drawing.Size(21, 13);
+            this.lblAMAsymCeilingUnit.TabIndex = 9;
+            this.lblAMAsymCeilingUnit.Text = "(%)";
+            // VA2CST - AM asymmetry PS guard - end
             // VA2CST - AM asymmetry - end
             // 
             // grpAMTX
@@ -73113,6 +73177,7 @@
             // VA2CST - AM asymmetry - begin
             ((System.ComponentModel.ISupportInitialize)(this.udAMAsymPosPeak)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.udAMAsymNegLimit)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.udAMAsymCeiling)).EndInit(); // VA2CST - AM asymmetry PS guard
             this.grpAMAsym.ResumeLayout(false);
             this.grpAMAsym.PerformLayout();
             // VA2CST - AM asymmetry - end
@@ -76046,6 +76111,11 @@
         private System.Windows.Forms.LabelTS lblAMAsymNegLimit;
         private System.Windows.Forms.NumericUpDownTS udAMAsymNegLimit;
         private System.Windows.Forms.LabelTS lblAMAsymNegLimitUnit;
+        // VA2CST - AM asymmetry PS guard - begin
+        private System.Windows.Forms.LabelTS lblAMAsymCeiling;
+        private System.Windows.Forms.NumericUpDownTS udAMAsymCeiling;
+        private System.Windows.Forms.LabelTS lblAMAsymCeilingUnit;
+        // VA2CST - AM asymmetry PS guard - end
         // VA2CST - AM asymmetry - end
         // VA2CST - AM carrier control - begin
         private System.Windows.Forms.GroupBoxTS grpAMCarrierCtrl;

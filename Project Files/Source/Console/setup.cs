@@ -2606,6 +2606,9 @@ namespace Thetis
             chkAMAsymEnable_CheckedChanged(this, e);
             udAMAsymPosPeak_ValueChanged(this, e);
             udAMAsymNegLimit_ValueChanged(this, e);
+            // VA2CST - AM asymmetry PS guard - begin
+            udAMAsymCeiling_ValueChanged(this, e);
+            // VA2CST - AM asymmetry PS guard - end
             // VA2CST - AM asymmetry - end
             // VA2CST - AM carrier control - begin
             comboAMCarrierCtrlMode_SelectedIndexChanged(this, e);
@@ -9989,6 +9992,7 @@ namespace Thetis
             // Grey out the settings when disabled (also during load)
             udAMAsymPosPeak.Enabled = chkAMAsymEnable.Checked;
             udAMAsymNegLimit.Enabled = chkAMAsymEnable.Checked;
+            udAMAsymCeiling.Enabled = chkAMAsymEnable.Checked; // VA2CST - AM asymmetry PS guard
             if (initializing) return;
             console.radio.GetDSPTX(0).TXAMAsymRun = chkAMAsymEnable.Checked;
         }
@@ -10006,6 +10010,15 @@ namespace Thetis
             // UI is in percent, WDSP expects a ratio (95% -> 0.95)
             console.radio.GetDSPTX(0).TXAMAsymNegLimit = (double)udAMAsymNegLimit.Value / 100.0;
         }
+
+        // VA2CST - AM asymmetry PS guard - begin
+        private void udAMAsymCeiling_ValueChanged(object sender, EventArgs e)
+        {
+            if (initializing) return;
+            // UI is in percent, WDSP expects a ratio (97% -> 0.97)
+            console.radio.GetDSPTX(0).TXAMAsymCeiling = (double)udAMAsymCeiling.Value / 100.0;
+        }
+        // VA2CST - AM asymmetry PS guard - end
         // VA2CST - AM asymmetry - end
 
         // VA2CST - AM carrier control - begin

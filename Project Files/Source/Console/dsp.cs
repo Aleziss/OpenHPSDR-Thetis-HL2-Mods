@@ -181,6 +181,11 @@ namespace Thetis
 
         [DllImport("wdsp.dll", EntryPoint = "SetTXAAMAsymNegLimit", CallingConvention = CallingConvention.Cdecl)]
         public static extern void SetTXAAMAsymNegLimit(int channel, double neg_limit);
+
+        // VA2CST - AM asymmetry PS guard - begin
+        [DllImport("wdsp.dll", EntryPoint = "SetTXAAMAsymCeiling", CallingConvention = CallingConvention.Cdecl)]
+        public static extern void SetTXAAMAsymCeiling(int channel, double ceiling);
+        // VA2CST - AM asymmetry PS guard - end
         // VA2CST - AM asymmetry - end
 
         // VA2CST - AM carrier control - begin
