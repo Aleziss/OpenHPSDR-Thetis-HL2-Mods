@@ -51,7 +51,21 @@ namespace Thetis
     class TitleBar
     {
         public const string BUILD_NAME = "HL2 (MI0BOT)";
-        public const string MOD_NAME = "+ Mods (VA2CST)"; // VA2CST - mod name shown in title bar
+        // VA2CST - mod version shown in title bar - begin
+        // MOD_VERSION: "2 dev" while working, "2" for the release (matches the GitHub release "VA2CST Mods 2")
+        // While it ends with "dev", the git branch and commit of the build are shown too
+        public const string MOD_VERSION = "2 dev";
+        public static string ModName
+        {
+            get
+            {
+                string s = "+ Mods " + MOD_VERSION + " (VA2CST)";
+                if (MOD_VERSION.EndsWith("dev") && VersionInfo.Branch != "")
+                    s += " [" + (VersionInfo.Branch + " " + VersionInfo.Commit).Trim() + "]";
+                return s;
+            }
+        }
+        // VA2CST - mod version shown in title bar - end
         public static string GetString(bool bWithFirmware = true)
         {
             string sRevision = "." + Common.GetRevision();
@@ -66,7 +80,7 @@ namespace Thetis
             s += " (" + VersionInfo.BuildDate + ")<FW>";  //[2.10.2.2]MW0LGE use the auto generated class from pre build event for the BuildDate
 
             if (BUILD_NAME != "") s += " " + BUILD_NAME;
-            if (MOD_NAME != "") s += " " + MOD_NAME; // VA2CST - mod name shown in title bar
+            s += " " + ModName; // VA2CST - mod version shown in title bar
 
             if (!bWithFirmware) s = s.Replace("<FW>", "");
 
