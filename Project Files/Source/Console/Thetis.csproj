@@ -1308,25 +1308,6 @@
   </ItemGroup>
   <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
   <PropertyGroup>
-    <PreBuildEvent>@echo off
-for /f "delims=" %25%25x in ('wmic os get localdatetime ^| find "."') do set datetime=%25%25x
-set year=%25datetime:~2,2%25
-set month=%25datetime:~4,2%25
-set day=%25datetime:~6,2%25
-set formatted_date=%25month%25/%25day%25/%25year%25
-
-echo // &gt;  "$(ProjectDir)VersionInfo.cs"
-echo //Auto Generated Pre-Build event MW0LGE &gt;&gt; "$(ProjectDir)VersionInfo.cs"
-echo // &gt;&gt;  "$(ProjectDir)VersionInfo.cs"
-echo using System; &gt;&gt; "$(ProjectDir)VersionInfo.cs"
-echo namespace Thetis &gt;&gt; "$(ProjectDir)VersionInfo.cs"
-echo { &gt;&gt; "$(ProjectDir)VersionInfo.cs"
-echo     public static class VersionInfo &gt;&gt; "$(ProjectDir)VersionInfo.cs"
-echo     { &gt;&gt; "$(ProjectDir)VersionInfo.cs"
-echo         public static string BuildDate { get { return "%25formatted_date%25"; } }  &gt;&gt; "$(ProjectDir)VersionInfo.cs"
-echo     } &gt;&gt; "$(ProjectDir)VersionInfo.cs"
-echo } &gt;&gt; "$(ProjectDir)VersionInfo.cs"
-</PreBuildEvent>
     <PostBuildEvent>copy /Y "..\..\..\lib\fftw_$(PlatformName)\libfftw3-3.dll" "$(ProjectDir)$(OutDir)";
 copy /Y "..\..\..\lib\fftw_$(PlatformName)\libfftw3f-3.dll" "$(ProjectDir)$(OutDir)";
 copy /Y "..\..\..\lib\NR_Algorithms_$(PlatformName)\rnnoise.dll" "$(ProjectDir)$(OutDir)";
@@ -1340,6 +1321,38 @@ copy /Y "..\..\..\lib\NR_Algorithms_x64\rnnoise_weights_large.bin" "$(ProjectDir
 copy /Y "..\..\..\Source\packages\SkiaSharp.NativeAssets.Win32.3.119.2\runtimes\win-x64\native\libSkiaSharp.dll" "$(ProjectDir)$(OutDir)"
 </PostBuildEvent>
   </PropertyGroup>
+  <!-- VA2CST - build info - begin
+       Writes VersionInfo.cs before each build. Replaces the "wmic" batch script: wmic is gone from
+       recent versions of Windows, so the date was wrong. Also adds the git branch and commit. -->
+  <Target Name="VA2CSTBuildInfo" BeforeTargets="PreBuildEvent;BeforeBuild;CoreCompile">
+    <PropertyGroup>
+      <VaGitDir>$(MSBuildProjectDirectory)\..\..\..\.git\</VaGitDir>
+      <VaHead></VaHead>
+      <VaHead Condition="Exists('$(VaGitDir)HEAD')">$([System.IO.File]::ReadAllText('$(VaGitDir)HEAD').Trim())</VaHead>
+      <VaBranch></VaBranch>
+      <VaBranch Condition="$(VaHead.StartsWith('ref: refs/heads/'))">$(VaHead.Substring(16))</VaBranch>
+      <VaCommit></VaCommit>
+      <VaCommit Condition="'$(VaBranch)' == '' And '$(VaHead)' != ''">$(VaHead)</VaCommit>
+      <VaCommit Condition="'$(VaBranch)' != '' And Exists('$(VaGitDir)refs/heads/$(VaBranch)')">$([System.IO.File]::ReadAllText('$(VaGitDir)refs/heads/$(VaBranch)').Trim())</VaCommit>
+      <VaCommit Condition="'$(VaCommit)' != '' And $(VaCommit.Length) &gt; 7">$(VaCommit.Substring(0, 7))</VaCommit>
+      <VaDate>$([System.DateTime]::Now.ToString("MM'/'dd'/'yy"))</VaDate>
+    </PropertyGroup>
+    <ItemGroup>
+      <VaLine Include="//" />
+      <VaLine Include="// Auto generated before each build (Thetis.csproj, target VA2CSTBuildInfo)" />
+      <VaLine Include="namespace Thetis" />
+      <VaLine Include="{" />
+      <VaLine Include="    public static class VersionInfo" />
+      <VaLine Include="    {" />
+      <VaLine Include="        public static string BuildDate { get { return &quot;$(VaDate)&quot;%3B } }" />
+      <VaLine Include="        public static string Branch { get { return &quot;$(VaBranch)&quot;%3B } }" />
+      <VaLine Include="        public static string Commit { get { return &quot;$(VaCommit)&quot;%3B } }" />
+      <VaLine Include="    }" />
+      <VaLine Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(MSBuildProjectDirectory)\VersionInfo.cs" Lines="@(VaLine)" Overwrite="true" />
+  </Target>
+  <!-- VA2CST - build info - end -->
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
     <PropertyGroup>
       <ErrorText>This project references NuGet package(s) that are missing on this computer. Use NuGet Package Restore to download them.  For more information, see http://go.microsoft.com/fwlink/?LinkID=322105. The missing file is {0}.</ErrorText>
