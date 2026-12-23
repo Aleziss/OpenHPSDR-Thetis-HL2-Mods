@@ -51,7 +51,7 @@ namespace Thetis
     class TitleBar
     {
         public const string BUILD_NAME = "HL2 (MI0BOT)";
-        public const string MOD_NAME = "+ VA2CST Mods"; // VA2CST - mod name shown in title bar
+        public const string MOD_NAME = "+ Mods (VA2CST)"; // VA2CST - mod name shown in title bar
         public static string GetString(bool bWithFirmware = true)
         {
             string sRevision = "." + Common.GetRevision();
