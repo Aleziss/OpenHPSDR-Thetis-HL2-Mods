@@ -408,3 +408,6 @@ Project Files/lib/NR_Algorithms_x64/src/libspecbleach/build
 Project Files/lib/NR_Algorithms_x64/src/libspecbleach/old.git
 Project Files/lib/NR_Algorithms_x64/src/libspecbleach/old.github
 
+
+# VA2CST - zips made by packaging/make-release.bat
+/packaging/output/
