@@ -151,6 +151,20 @@ namespace Thetis
 
             byte returnCode = (byte) NetworkIO.I2CResponse(read_data);
 
+			// VA2CST - busy reply guard - begin
+			// A busy HL2 answers a read with a copy of our own request (0x07, 0x80 | 0x1d, register, data).
+			// It is not register data: taken as such, it can look like the tuner TUNE button (TX) or a fault.
+			// Ignore it, keep the last good registers; the next poll reads them again.
+			if (returnCode == 0 &&
+				lastReadRequest == (int)Registers.REG_INPUT_PINS &&
+				read_data[0] == 0x07 &&
+				read_data[1] == (0x80 | 0x1d) &&
+				read_data[2] == (int)Registers.REG_INPUT_PINS)
+			{
+				return 2;	// Not 0 (data) and not 1 (still waiting)
+			}
+			// VA2CST - busy reply guard - end
+
 			if( returnCode == 0)
 			{
 				if (lastReadRequest == (int)Registers.HardwareVersion)
