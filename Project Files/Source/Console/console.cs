@@ -25736,8 +25736,6 @@ namespace Thetis
         private int tune_timeout = 0;                               // MI0BOT: Auto tune timeout
         private int fault_timeout = 0;                              
         private bool key_was_high = false;                          // VA2CST: Tracks In2 state for HIGH-to-LOW transition detection
-        private int key_low_reads = 0;                              // VA2CST - TUNE button guard: consecutive LOW reads of In2
-        private const int KEY_LOW_READS = 2;                        // VA2CST - TUNE button guard: LOW reads needed to accept the button
         private AutoTuneState hl2_remote_request = AutoTuneState.Idle; // VA2CST: Pending CAT/MIDI request (StartTune = auto tune, Bypass = tuner reset/bypass)
         const byte TUNE_TIMEOUT = 225;                              // VA2CST: ~35 s, longer than IO Board firmware 0xFD timeout (30 s) (was 125 = ~20 s)
         const byte FAULT_TIMEOUT = 50;
@@ -26022,20 +26020,9 @@ namespace Thetis
                             {
                                 byte inputPins = (byte)ioBoard.readRegister(IOBoard.Registers.REG_INPUT_PINS);
 
-                                // VA2CST - TUNE button guard - begin
-                                // One bad I2C read must never start a transmission: In2 has to be LOW on two reads in a row
-                                bool key_low = (inputPins & 0x04) == 0;
-                                key_low_reads = key_low ? Math.Min(key_low_reads + 1, KEY_LOW_READS) : 0;
-                                bool key_pending = key_low && auto_tuning == AutoTuneState.Idle && key_was_high && key_low_reads < KEY_LOW_READS;
-                                // VA2CST - TUNE button guard - end
-
                                 // VA2CST: Detect hardware TUNE button - In2 (KEY) LOW while idle
                                 // key_was_high ensures In2 was HIGH before going LOW (pull-up required)
-                                if (key_pending)
-                                {
-                                    // VA2CST - TUNE button guard: first LOW read, wait for the next read to confirm it
-                                }
-                                else if ((inputPins & 0x04) == 0 && auto_tuning == AutoTuneState.Idle && key_was_high)
+                                if ((inputPins & 0x04) == 0 && auto_tuning == AutoTuneState.Idle && key_was_high)
                                 {
                                     // VA2CST: Hardware TUNE button - start tuning
                                     auto_tuning = AutoTuneState.WaitRF;
@@ -26066,7 +26053,7 @@ namespace Thetis
 
                                 SetupForm.UpdateIOLedStrip(MOX, inputPins);
                                 // VA2CST: Update KEY line state for transition detection
-                                key_was_high = !key_low || key_pending;     // VA2CST - TUNE button guard: stay armed while waiting for the second read
+                                key_was_high = (inputPins & 0x04) != 0;
                             }
                             break;
 
