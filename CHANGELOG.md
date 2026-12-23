@@ -19,4 +19,24 @@ The version is shown in the Thetis title bar, for example `+ Mods 1 (VA2CST)`.
 
 ## Earlier releases (HL2 IO Board / ATU only)
 
-See the [Releases](https://github.com/Aleziss/OpenHPSDR-Thetis-HL2-Mods/releases) page.
+### ATU 3 - 2026-12-04 (`v2.10.3.15_va2cst_1`, based on Thetis 2.10.3.15)
+
+- Auto tune time limit raised to about 35 s
+- `SHIFT+TUN`: tuner reset/bypass (needs IO Board firmware v1.6)
+- CAT commands `ZZTT` (auto tune) and `ZZTY` (tuner reset/bypass)
+- MIDI commands "HL2 Auto Tune" and "HL2 Tuner Reset/Bypass"
+
+### ATU 2 - 2026-05-30 (`v2.10.3.14_va2cst_2`, based on Thetis 2.10.3.14)
+
+- Protection against an unwanted TX when Thetis starts without the pull-up resistor on J8 In2: the line must go from HIGH to LOW
+
+### ATU 1 - 2026-05-29 (`v2.10.3.14_va2cst_1`, based on Thetis 2.10.3.14)
+
+- Auto tune time limit raised to about 20 s
+- Auto tune can be started from the TUNE button of the tuner
+
+## Version numbers
+
+- **Mods N** goes up by one at each release and never restarts, even when the Thetis version changes.
+- Release tag: `v<Thetis version>_va2cst_mods_<N>`, for example `v2.10.3.15_va2cst_mods_2`.
+- "ATU 1" to "ATU 3" are names given afterwards to the releases made before Mods 1. Their tags are unchanged.
