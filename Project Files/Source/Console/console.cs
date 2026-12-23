@@ -25935,21 +25935,24 @@ namespace Thetis
             int status = 0;
 
             ioBoard = IOBoard.getIOBoard(this);
+            I2CDiag.Start();   // VA2CST - I2C diag
+            double diagStart = I2CDiag.Now;   // VA2CST - I2C diag
 
             // Read the hardware revision on bus 2 at address 0x41, register 0
 
             while (0 != ioBoard.readRequest(IOBoard.Registers.HardwareVersion))
             {
                 await Task.Delay(1);
-                if (timeout++ >= 20) return;
+                if (timeout++ >= 20) { I2CDiag.Stop(false, "hardware version read not accepted"); return; }   // VA2CST - I2C diag
             }
 
+            I2CDiag.ReadStarted(diagStart);   // VA2CST - I2C diag
             timeout = 0;
 
             do
             {
                 await Task.Delay(1);
-                if (timeout++ >= 20) return;
+                if (timeout++ >= 20) { I2CDiag.Stop(false, "no reply to hardware version read"); return; }   // VA2CST - I2C diag
             } while (1 == ioBoard.readResponse());
 
             if (ioBoard.hardwareVersion == (byte) IOBoard.HardwareVersion.Version_1)   // Expect to find version 1 of the IO board
@@ -26002,12 +26005,15 @@ namespace Thetis
                         case 7:
                         case 10:
                             // Read the input pins 
+                            diagStart = I2CDiag.Now;   // VA2CST - I2C diag
                             while (0 != ioBoard.readRequest(IOBoard.Registers.REG_INPUT_PINS))
                             {
                                 await Task.Delay(1);
-                                if (timeout++ >= 20) return;
+                                if (timeout++ >= 20) { I2CDiag.Stop(false, "input pins read not accepted"); return; }   // VA2CST - I2C diag
                             }
 
+                            I2CDiag.ReadStarted(diagStart);   // VA2CST - I2C diag
+                            diagStart = I2CDiag.Now;   // VA2CST - I2C diag
                             timeout = 0;
                             do
                             {
@@ -26015,6 +26021,8 @@ namespace Thetis
                                 status = ioBoard.readResponse();      // [3] Input pins, [2] Ant tuner, [1] Fault, [0] Major Version
                                 if (timeout++ >= 20) break;
                             } while (1 == status);    
+
+                            I2CDiag.ReadFinished(diagStart, status);   // VA2CST - I2C diag
 
                             if (status == 0)
                             {
@@ -26025,6 +26033,7 @@ namespace Thetis
                                 if ((inputPins & 0x04) == 0 && auto_tuning == AutoTuneState.Idle && key_was_high)
                                 {
                                     // VA2CST: Hardware TUNE button - start tuning
+                                    I2CDiag.HardwareTune();   // VA2CST - I2C diag
                                     auto_tuning = AutoTuneState.WaitRF;
                                     tune_timeout = 0;
                                     this.Invoke((Action)(() =>
@@ -26103,7 +26112,11 @@ namespace Thetis
                     }
                     while (I2CPollingPause);
                 }
+
+                I2CDiag.Stop(true, "radio switched off or I/O Board disabled");   // VA2CST - I2C diag
             }
+            else   // VA2CST - I2C diag
+                I2CDiag.Stop(false, "I/O Board not found, version " + ioBoard.hardwareVersion);   // VA2CST - I2C diag
 
             if (this.InvokeRequired)
                 this.Invoke((Action)(() => SetupForm.HL2IOBoardPresent = false));
