@@ -3,6 +3,8 @@ rem VA2CST Mods - puts back the original Thetis HL2 (MI0BOT) files saved by inst
 rem Usage: uninstall.bat                      default folder
 rem        uninstall.bat "D:\another folder"  another Thetis folder
 setlocal EnableExtensions DisableDelayedExpansion
+set "SELF=%~f0"
+set "ELEVATED=%~2"
 set "DEST=%~1"
 if not defined DEST set "DEST=%ProgramFiles%\OpenHPSDR\Thetis-HL2"
 set "BAK=%DEST%\VA2CST_backup"
@@ -21,7 +23,7 @@ tasklist /FI "IMAGENAME eq Thetis.exe" 2>nul | find /I "Thetis.exe" >nul
 if not errorlevel 1 goto :running
 
 (echo test>"%DEST%\va2cst_test.tmp") 2>nul
-if not exist "%DEST%\va2cst_test.tmp" goto :noadmin
+if not exist "%DEST%\va2cst_test.tmp" goto :elevate
 del /Q "%DEST%\va2cst_test.tmp" >nul 2>&1
 
 echo  Thetis folder : %DEST%
@@ -58,6 +60,14 @@ goto :fail
 :running
 echo  ERROR: Thetis is running. Close it, then run uninstall.bat again.
 goto :fail
+:elevate
+rem Program Files is protected: start again as administrator (Windows asks the user)
+if "%ELEVATED%"=="elevated" goto :noadmin
+echo  Windows will ask for permission to change the Thetis folder: answer Yes.
+echo  The rest continues in a new window.
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$q = [string][char]34; $a = '/c ' + $q + $q + $env:SELF + $q + ' ' + $q + $env:DEST + $q + ' elevated' + $q; try { Start-Process -FilePath $env:ComSpec -ArgumentList $a -Verb RunAs -ErrorAction Stop; exit 0 } catch { exit 1 }"
+if errorlevel 1 goto :noadmin
+exit /b 0
 :noadmin
 echo  ERROR: Windows does not allow writing in:
 echo    %DEST%

@@ -6,12 +6,12 @@ INSTALL
     https://github.com/mi0bot/OpenHPSDR-Thetis/releases
  2. Extract this whole zip into a folder.
  3. Close Thetis.
- 4. Right-click install.bat and choose "Run as administrator".
+ 4. Double-click install.bat. When Windows asks for permission, answer Yes.
 
  The title bar of Thetis then shows "+ Mods @MODVERSION@ (VA2CST)".
 
 GO BACK TO THE ORIGINAL VERSION
- Right-click uninstall.bat and choose "Run as administrator".
+ Double-click uninstall.bat. When Windows asks for permission, answer Yes.
 
 GOOD TO KNOW
  - The original files are kept in the folder VA2CST_backup of Thetis.
