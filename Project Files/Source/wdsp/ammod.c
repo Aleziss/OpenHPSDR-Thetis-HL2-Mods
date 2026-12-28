@@ -26,6 +26,11 @@ warren@wpratt.com
 
 #include "comm.h"
 
+// VA2CST - AM asymmetry soft peaks - begin
+#define ASYM_CEILING	0.97						// highest envelope with asymmetry on (1.0 = full scale)
+#define ASYM_KNEE		(0.85 * ASYM_CEILING)		// rounding starts here; below, the signal is unchanged
+// VA2CST - AM asymmetry soft peaks - end
+
 // VA2CST - AM carrier control - begin
 // Recalculate the envelope follower smoothing coefficients from the times and sample rate
 static void calc_cc_ammod (AMMOD a)
@@ -117,6 +122,14 @@ void xammod (AMMOD a)
 					else if (s < -a->neg_limit * c)
 						s = -a->neg_limit * c;	// negative half: never below (1 - neg_limit) of the (effective) carrier
 					env = c + s;
+					// VA2CST - AM asymmetry soft peaks - begin
+					// Only with asymmetry on. A hard clip at 1.0 makes sharp corners that
+					// ring above full scale after the output resampler, so voice peaks go
+					// past the PureSignal calibration range (GetPk > SetPk). Peaks are
+					// rounded smoothly toward the ceiling instead.
+					if (a->asym_run && env > ASYM_KNEE)
+						env = ASYM_KNEE + (ASYM_CEILING - ASYM_KNEE) * tanh ((env - ASYM_KNEE) / (ASYM_CEILING - ASYM_KNEE));
+					// VA2CST - AM asymmetry soft peaks - end
 					// Safety clamp: never exceed full scale or go below zero
 					if (env > 1.0) env = 1.0;
 					if (env < 0.0) env = 0.0;

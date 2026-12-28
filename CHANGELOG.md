@@ -6,6 +6,7 @@ The version is shown in the Thetis title bar, for example `+ Mods 1 (VA2CST)`.
 ## Mods 2 (in progress, based on Thetis 2.10.3.15 HL2 by MI0BOT)
 
 - **IO Board:** a "busy" answer from the HL2 is no longer taken as register data. It could look like the TUNE button of the tuner, or like a fault ([MI0BOT issue 153](https://github.com/mi0bot/OpenHPSDR-Thetis/issues/153)).
+- **AM Transmit Asymmetry:** loud positive peaks are now rounded instead of cut off sharply. The sharp cut made peaks go past the PureSignal calibration range. Automatic, no setting; nothing changes when asymmetry is off.
 - **Title bar:** shows the mod version, and the branch and commit for versions in progress. The build date is correct again on recent versions of Windows.
 - **Installation:** the zip now contains `VA2CST-Mods-Setup.bat`, which installs the mods or puts the original Thetis back (backup of the original files, version check).
 - **Source:** the repository now holds the complete Thetis source, ready to build. License file corrected to GPL v2, the license of Thetis.
