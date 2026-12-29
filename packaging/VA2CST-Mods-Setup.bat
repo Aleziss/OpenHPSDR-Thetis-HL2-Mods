@@ -40,9 +40,12 @@ set "STATE=original, or modified by hand (no VA2CST backup)"
 if not exist "%BAK%\Thetis.exe" goto :menu
 set "STATE=VA2CST Mods"
 if exist "%INFO%\version.txt" set /p STATE=<"%INFO%\version.txt"
-set "BAD="
-call :same "%BAK%\Thetis.exe" "%DEST%\Thetis.exe"
-if not defined BAD set "STATE=original"
+rem Size and date only (a copy keeps the date): "fc" would take minutes on two different versions
+set "ID1="
+set "ID2="
+for %%A in ("%BAK%\Thetis.exe") do set "ID1=%%~zA %%~tA"
+for %%A in ("%DEST%\Thetis.exe") do set "ID2=%%~zA %%~tA"
+if "%ID1%"=="%ID2%" set "STATE=original"
 
 :menu
 echo  Thetis folder : %DEST%
@@ -146,7 +149,10 @@ if exist "%BAK%\%~1.tmp" del /Q "%BAK%\%~1.tmp"
 exit /b 0
 
 :same
-rem Sets BAD when the files %1 and %2 are not identical
+rem Sets BAD when the files %1 and %2 are not identical. The size is checked first:
+rem "fc" is fast on identical files but very slow on files with many differences
+if not "%~z1"=="%~z2" set "BAD=%~nx2"
+if not "%~z1"=="%~z2" exit /b 0
 fc /B "%~1" "%~2" >nul 2>&1
 if errorlevel 1 set "BAD=%~nx2"
 exit /b 0
