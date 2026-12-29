@@ -417,7 +417,7 @@ This repository holds the **complete source** of MI0BOT's Thetis v2.10.3.15 with
 | `Midi2Cat/Midi2Cat.Data/CatCmdDb.cs` | MIDI commands 802 "HL2 Auto Tune" and 803 "HL2 Tuner Reset/Bypass" |
 | `wdsp/ammod.c`, `ammod.h`, `TXA.c` | AM asymmetry and carrier control (AMC / DCC) |
 | `wdsp/amd.c`, `amd.h`, `RXA.c`, `patchpanel.c`, `patchpanel.h`, `main.c`, `iobuffs.c` | SAS, ISB, independent sidebands, stereo output |
-| `ChannelMaster/cmaster.c`, `cmaster.h`, `sidetone.h` | Mono monitor and pre-PureSignal monitor |
+| `ChannelMaster/cmaster.c`, `cmaster.h`, `pipe.c`, `sidetone.h` | Mono monitor and pre-PureSignal monitor |
 
 ### HL2 IO Board / ATU details (`console.cs`)
 

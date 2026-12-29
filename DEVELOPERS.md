@@ -44,7 +44,7 @@ You can also search the source for `VA2CST`.
 | `CATStructs.xml` | `Console/CAT/CATStructs.xml` (copied next to `Thetis.exe` by the build; defines `ZZTT` / `ZZTY`) |
 | `Midi2Cat.dll` | `Midi2Cat/Midi2Cat.Data/CatCmdDb.cs` (MIDI command list: *HL2 Auto Tune*, *HL2 Tuner Reset/Bypass*) |
 | `wdsp.dll` | `wdsp/ammod.c`, `ammod.h`, `TXA.c`, `main.c`, `iobuffs.c`, `amd.c`, `amd.h`, `RXA.c`, `patchpanel.c`, `patchpanel.h` |
-| `ChannelMaster.dll` | `ChannelMaster/cmaster.c`, `cmaster.h`, `sidetone.h` |
+| `ChannelMaster.dll` | `ChannelMaster/cmaster.c`, `cmaster.h`, `pipe.c`, `sidetone.h` |
 
 The binaries must be replaced **together**. The new `Thetis.exe` imports functions that do not exist in the stock DLLs, so a mixed set will fail when the setting is applied.
 
@@ -339,7 +339,7 @@ After any change in this area:
 2. **Stock behaviour when off:** asymmetry off and carrier control Off → identical envelope to the stock build on the scope.
 3. **Asymmetry:** at 150 %, positive peaks ×1.50 and negative peaks unchanged.
 4. **Monitor Pre-PS:** with PS correcting, the monitor is clean, mono, with no click at TX→RX in AM.
-5. **CW:** the sidetone is unchanged.
+5. **CW:** the sidetone works; with Mono on, it is the same in both ears.
 6. **IO Board:** CTRL+TUN, SHIFT+TUN, the hardware button, `ZZTT1;` / `ZZTT;` / `ZZTY1;`, the two MIDI commands.
 7. **Receive, stock behaviour:** Sideband Select on LSB+USB and Independent filters off → AM, SAM and DSB sound and behave exactly as stock (DSB still wobbles on an off-frequency station: that is the stock behaviour).
 8. **SAS:** the SAM button reads SAS, the PLL locks, LSB left and USB right; turning on NR / ANF / SNB gives mono, turning it off brings stereo back.
