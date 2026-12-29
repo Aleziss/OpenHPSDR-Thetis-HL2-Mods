@@ -52,9 +52,9 @@ namespace Thetis
     {
         public const string BUILD_NAME = "HL2 (MI0BOT)";
         // VA2CST - mod version shown in title bar - begin
-        // MOD_VERSION: "2 dev" while working, "2" for the release (matches the GitHub release "VA2CST Mods 2")
+        // MOD_VERSION: "3 dev" while working, "3" for the release (matches the GitHub release "VA2CST Mods 3")
         // While it ends with "dev", the git branch and commit of the build are shown too
-        public const string MOD_VERSION = "2";
+        public const string MOD_VERSION = "3 dev";
         public static string ModName
         {
             get
