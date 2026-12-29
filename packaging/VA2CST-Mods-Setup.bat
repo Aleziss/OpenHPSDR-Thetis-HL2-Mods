@@ -1,6 +1,7 @@
 @echo off
 rem VA2CST Mods - installs the mods in Thetis HL2 (MI0BOT), or puts the original files back
-rem Double-click it. For a Thetis in another folder: drop that folder on this file.
+rem Double-click it. If Thetis is not in the usual folder, a window asks for the folder
+rem (it can also be dropped on this file).
 setlocal EnableExtensions DisableDelayedExpansion
 
 rem ============================ THE ONLY LIST OF FILES ============================
@@ -17,15 +18,28 @@ set "SRC=%~dp0"
 set "DEST=%~1"
 set "ELEVATED=%~2"
 if not defined DEST set "DEST=%ProgramFiles%\OpenHPSDR\Thetis-HL2"
-set "BAK=%DEST%\VA2CST_backup"
-set "INFO=%BAK%\_info"
 
 echo.
 echo  Thetis HL2 - VA2CST %MODS%
 echo  =====================================
 echo.
 
-if not exist "%DEST%\Thetis.exe" goto :nothetis
+rem --- Thetis is not there: ask for its folder, until it is found or the user cancels
+:find
+if exist "%DEST%\Thetis.exe" goto :found
+echo  Thetis was not found in:
+echo    %DEST%
+echo  Choose the folder that contains Thetis.exe in the window that opens...
+echo.
+set "PICK="
+for /f "usebackq delims=" %%D in (`powershell -NoProfile -STA -ExecutionPolicy Bypass -Command "Add-Type -AssemblyName System.Windows.Forms; $w = New-Object System.Windows.Forms.Form; $w.TopMost = $true; $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Choose the folder that contains Thetis.exe'; $d.ShowNewFolderButton = $false; if ($d.ShowDialog($w) -eq 'OK') { $d.SelectedPath }"`) do set "PICK=%%D"
+if not defined PICK goto :nothetis
+set "DEST=%PICK%"
+goto :find
+
+:found
+set "BAK=%DEST%\VA2CST_backup"
+set "INFO=%BAK%\_info"
 
 tasklist /FI "IMAGENAME eq Thetis.exe" 2>nul | find /I "Thetis.exe" >nul
 if not errorlevel 1 goto :running
@@ -179,10 +193,8 @@ echo  ERROR: %MISSING% is not next to this file.
 echo  Extract the whole zip into a folder first, then start again from that folder.
 goto :fail
 :nothetis
-echo  ERROR: Thetis was not found in:
-echo    %DEST%
-echo  Install Thetis HL2 from MI0BOT first. If it is in another folder, drop that
-echo  folder on this file with the mouse.
+echo  No folder was chosen. Nothing was changed.
+echo  If Thetis HL2 from MI0BOT is not installed yet, install it first.
 goto :fail
 :running
 echo  ERROR: Thetis is running. Close it, then start again.

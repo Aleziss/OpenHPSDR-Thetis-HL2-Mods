@@ -75,7 +75,7 @@ This build replaces files in an existing installation of Thetis HL2 by MI0BOT, v
 2. Choose **1** to install the mods.
 3. Start Thetis as usual. The title bar shows **"+ Mods 2 (VA2CST)"**.
 
-The setup checks the version of Thetis, saves the original files in the folder `VA2CST_backup` of Thetis, and checks every file it copies. If your Thetis is not in `C:\Program Files\OpenHPSDR\Thetis-HL2`, drop its folder on `VA2CST-Mods-Setup.bat` with the mouse.
+The setup checks the version of Thetis, saves the original files in the folder `VA2CST_backup` of Thetis, and checks every file it copies. If your Thetis is not in `C:\Program Files\OpenHPSDR\Thetis-HL2`, a window asks you to choose its folder.
 
 **To go back to the original Thetis**, close Thetis, run the same file again and choose **2**.
 

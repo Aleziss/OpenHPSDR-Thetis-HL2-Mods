@@ -19,7 +19,7 @@ GOOD TO KNOW
  - Your settings are shared with the original version and are not changed by
    the setup. A backup of your database is still a good idea.
  - Windows or your antivirus may warn about these files: they are not signed.
- - Thetis in another folder? Drop that folder on VA2CST-Mods-Setup.bat.
+ - Thetis in another folder? The setup asks for it when it does not find Thetis.
 
 By hand: copy the .exe, .dll and .xml files over those of Thetis, all together.
 
