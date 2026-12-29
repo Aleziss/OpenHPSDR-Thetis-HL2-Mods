@@ -836,6 +836,19 @@ namespace Thetis
             }
         }
 
+        // VA2CST - PS held correction in info bar - begin
+        // True when PS-A is off but a correction is still applied (after a Single Cal or a Restore)
+        private bool _bPSHeldCorrection = false;
+        public bool PSHeldCorrection
+        {
+            set
+            {
+                _bPSHeldCorrection = value;
+                if (!_shutDown) updatePSDisplay();
+            }
+        }
+        // VA2CST - PS held correction in info bar - end
+
         private void updatePSDisplay()
         {
             if (!_psEnabled)
@@ -848,6 +861,19 @@ namespace Thetis
                 else
                     lblFB.Text = "Feedback";
                 lblPS.Text = "Pure Signal2";
+                // VA2CST - PS held correction in info bar - begin
+                // Same look as with PS-A. Feedback stays grey: nothing is measured any more
+                if (_bPSHeldCorrection)
+                {
+                    if (_mox)
+                    {
+                        lblPS.Text = _useSmallFonts ? "Correct" : "Correcting";
+                        lblPS.BackColor = Color.FromArgb(255, Color.Lime);
+                    }
+                    else
+                        lblPS.BackColor = Color.FromArgb(255, Color.SeaGreen);
+                }
+                // VA2CST - PS held correction in info bar - end
             }
             else
             {

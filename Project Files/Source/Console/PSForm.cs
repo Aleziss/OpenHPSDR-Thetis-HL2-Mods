@@ -556,6 +556,7 @@ namespace Thetis
 
         private bool _performing_single_cal = false;
         private int _performing_single_cal_retries = 0;
+        private bool _held_correction_shown = false; // VA2CST - PS held correction in info bar
         private void timer1code()
         {
             if (!_bPSRunning) return;
@@ -621,6 +622,15 @@ namespace Thetis
                 if (puresignal.HasInfoChanged)
                     console.InfoBarFeedbackLevel(puresignal.FeedbackLevel, puresignal.IsFeedbackLevelOK, puresignal.CorrectionsBeingApplied, puresignal.CalibrationAttemptsChanged, puresignal.FeedbackColourLevel);
             }
+            // VA2CST - PS held correction in info bar - begin
+            // PS-A off but still correcting (Single Cal, Restore): the info bar was grey, as if PS was off
+            bool held_correction = !_autocal_enabled && puresignal.CorrectionsBeingApplied;
+            if (held_correction != _held_correction_shown)
+            {
+                _held_correction_shown = held_correction;
+                console.InfoBarPSHeldCorrection(held_correction);
+            }
+            // VA2CST - PS held correction in info bar - end
             //
             unsafe
             {

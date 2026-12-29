@@ -264,7 +264,7 @@ PureSignal works in AM, with or without the asymmetry. A few things to know:
    - **PS-A left on:** PureSignal keeps calibrating while you talk.
    - **Single Cal**, pressed while 2TON is still on: the correction is calculated once and kept. PS-A turns off by itself, **but the correction stays on**. Do it again when you change band, power or antenna.
 
-After a Single Cal, these are normal: the *Feedback / Pure Signal2* bar of the main window stays grey, `cor.cnt` no longer moves, and S-ATT may go to 31 on transmit (option *Force ATT on Tx to 31 when PS-A is off*; it only affects the feedback receiver). Look at **Correcting** in the PureSignal window: green means that your signal is corrected.
+After a Single Cal, the bar under the spectrum shows a green **Correcting** when you transmit (stock Thetis leaves it grey). These are normal: *Feedback* stays grey because nothing is measured any more, `cor.cnt` no longer moves, and S-ATT may go to 31 on transmit (option *Force ATT on Tx to 31 when PS-A is off*; it only affects the feedback receiver).
 
 `GetPk` is the highest peak seen, and it should stay close to `SetPk` or below. With the asymmetry on, it stays about 3 % below (0.226 for 0.233): this is normal.
 
@@ -406,6 +406,7 @@ This repository holds the **complete source** of MI0BOT's Thetis v2.10.3.15 with
 | `Console/setup.cs`, `Console/setup.designer.cs` | AM/SAM/DSB page, Monitor options, RAC band plan checkbox |
 | `Console/dsp.cs`, `Console/radio.cs`, `Console/cmaster.cs` | Links between Thetis and the new WDSP / ChannelMaster functions |
 | `Console/database.cs` | RAC band plan loader |
+| `Console/ucInfoBar.cs`, `Console/PSForm.cs` | "Correcting" in the bar after a Single Cal |
 | `Console/titlebar.cs`, `Thetis.csproj` | "+ Mods N (VA2CST)" in the title bar, build date, branch and commit |
 | `Console/HPSDR/IoBoardHl2.cs` | A "busy" answer from the HL2 is not taken as register data |
 | `Console/CAT/CATCommands.cs`, `CATParser.cs`, `CATStructs.xml` | `ZZTT` and `ZZTY` CAT commands |

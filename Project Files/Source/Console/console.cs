@@ -2355,6 +2355,16 @@ namespace Thetis
                 infoBar.PSInfo(level, bFeedbackLevelOk, bCorrectionsBeingApplied, bCalibrationAttemptsChanged, feedbackColour);
         }
 
+        // VA2CST - PS held correction in info bar - begin
+        public void InfoBarPSHeldCorrection(bool held)
+        {
+            if (infoBar.InvokeRequired)
+                infoBar.BeginInvoke(new Action(() => infoBar.PSHeldCorrection = held));
+            else
+                infoBar.PSHeldCorrection = held;
+        }
+        // VA2CST - PS held correction in info bar - end
+
         public ucUnderOverFlowWarningViewer VAC1UnderOver
         {
             get { return ucVAC1UnderOver; }
