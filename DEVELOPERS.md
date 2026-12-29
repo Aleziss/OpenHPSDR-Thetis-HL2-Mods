@@ -135,9 +135,16 @@ All setters take `ch[channel].csDSP`, like the stock `SetTXAAMCarrierLevel`.
 
 ## 5. Monitor: mono
 
-File: `ChannelMaster/cmaster.c`, in the transmitter processing, just before `xMixAudio(... out[2])`.
+Files: `ChannelMaster/cmaster.c` (transmitter processing, just before `xpipe(stream, 1, ...)`), `cmaster.h`, `pipe.c`.
 
-`out[2]` is ChannelMaster's **private monitor copy**: it is mixed into the audio output and never interleaved or sent to the radio. Copying I into Q there (`mon[2n+1] = mon[2n]`) makes the monitor mono without touching `out[0]` (the TX signal).
+In stock Thetis, `out[2]` holds the monitor signal: a copy of the TX output, or the sidetone in CW. It is never sent to the radio. Here it is copied into a separate buffer, `xmtr[].monitor`, and the options work on that copy. Copying I into Q (`mon[2n+1] = mon[2n]`) makes the monitor mono without touching `out[0]` (the TX signal).
+
+The `monitor` buffer goes to the three places where the operator listens:
+
+- the main audio output (`xMixAudio`);
+- **VAC** and **TCI** (`xvacOUT` and `xtciOUT` in `pipe.c`).
+
+`out[2]` itself is not changed, so the scope and the wave recorder work as in stock Thetis. In Mods 1 and 2, the options were applied after `xpipe`, so they had no effect on VAC and TCI.
 
 The flag is a `volatile long` in the transmitter struct, set with `_InterlockedExchange` from `SetMonitorMono()`, because the UI thread and the audio thread both use it.
 
@@ -169,7 +176,7 @@ With PureSignal correcting, the stock monitor plays the **predistorted** signal 
  fexchange0 (iobuffs.c):  r2[outidx] ──(downslew gains)──► out  ─► radio (out[0])
                           r2_shadow[outidx] ──(same gains)──► monout
                                                                       │
- cmaster.c:  GetTXAPreIQCMonitor ─► out[2] (monitor only) ─► mono? ─► xMixAudio
+ cmaster.c:  out[2] ─copy─► monitor ◄─ GetTXAPreIQCMonitor ─► mono? ─► xMixAudio, VAC, TCI
 ```
 
 ### Why a shadow of the r2 ring
@@ -192,7 +199,7 @@ Result: same latency, same ramp, same zeros as `out[0]`, so no added click.
 ### Safety and fallback
 
 - The tap is fully inactive when `SetTXAPreIQCMonitorRun(…, 0)`. `premon_gainbuf()` returns NULL and nothing else runs.
-- `GetTXAPreIQCMonitor()` returns 0 and leaves `out[2]` **unchanged** if no block is ready or if its size doesn't match. In that case the monitor falls back to the stock post-PS signal for that block instead of playing garbage.
+- `GetTXAPreIQCMonitor()` returns 0 and leaves the monitor buffer **unchanged** if no block is ready or if its size doesn't match. In that case the monitor falls back to the stock post-PS signal for that block instead of playing garbage.
 - Not used in CW: `out[2]` then holds the sidetone (`psidetone[tx]->run_st`), so `sidetone.h` exports `psidetone[]`.
 - Buffers are (re)allocated when `dsp_size`, `dsp_rate`, `out_rate` or the ring size change. Everything is protected by a per-channel `CRITICAL_SECTION`. Init, destroy and flush are hooked into `create_txa` / `destroy_txa` / `flush_txa`.
 - Turning the tap on or off clears the shadow ring, so no old audio is played.

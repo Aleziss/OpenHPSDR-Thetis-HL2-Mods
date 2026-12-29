@@ -321,7 +321,10 @@ Useful to cut an interfering station on one side only, or to make one sideband n
 
 ## TX monitor improvements
 
-Both options are in **Setup → Transmit → Monitor**. Right-clicking the **MON** button on the main window opens this page.
+Both options are in **Setup → Transmit → Monitor**. Right-clicking the **MON** button on the main window opens this page. They work whether you listen through the main audio output (cmASIO), VAC or TCI.
+
+> [!NOTE]
+> In Mods 1 and Mods 2, these options only work on the main audio output. VAC and TCI are added in Mods 3 (in progress).
 
 ![Monitor group](docs/images/setup-transmit-monitor.png)
 
