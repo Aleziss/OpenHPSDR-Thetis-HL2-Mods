@@ -132,6 +132,7 @@ void create_xmtr()
 		for (j = 0; j < 3; j++)
 			pcm->xmtr[i].out[j] = (double *) malloc0 (getbuffsize (pcm->cmMAXTxOutRate) * sizeof (complex));
 		// VA2CST - Monitor mono - begin
+		pcm->xmtr[i].monitor = (double *) malloc0 (getbuffsize (pcm->cmMAXTxOutRate) * sizeof (complex));
 		pcm->xmtr[i].monitor_mono = 1;
 		pcm->xmtr[i].monitor_preps = 1;
 		// VA2CST - Monitor mono - end
@@ -277,6 +278,7 @@ void destroy_xmtr()
 		destroy_dexp (i);
 		for (j = 0; j < 3; j++)
 			_aligned_free (pcm->xmtr[i].out[j]);
+		_aligned_free (pcm->xmtr[i].monitor);	// VA2CST - Monitor mono
 	}
 }
 
@@ -399,28 +401,30 @@ void xcmaster (int stream)
 		fexchange0 (chid (stream, 0), pcm->in[stream], pcm->xmtr[tx].out[0], &error);			// dsp
 		// WriteAudio(10.0, pcm->xmtr[tx].ch_outrate, pcm->xmtr[tx].ch_outsize, pcm->xmtr[tx].out[0], 3);
 		xsidetone(tx);
-		xpipe (stream, 1, pcm->xmtr[tx].out);
-		// Spectrum0 (1, stream, 0, 0, pcm->xmtr[tx].out[0]);									// panadapter
 		// VA2CST - Pre-PureSignal monitor - begin
-		// Replace the monitor copy (out[2]) with the signal taken before the PureSignal
-		// correction (WDSP TXA tap). Not in CW: out[2] then holds the sidetone.
+		// Monitor audio: a private copy of out[2], used by the main audio output, VAC and TCI
+		// (see xpipe). out[2] itself is not changed: scope and wave recorder work as before.
+		// Pre-PS: the signal is taken before the PureSignal correction (WDSP TXA tap).
+		// Not in CW: out[2] then holds the sidetone.
 		// The tap comes out of WDSP with the same latency and TX->RX ramp as out[0].
+		memcpy (pcm->xmtr[tx].monitor, pcm->xmtr[tx].out[2], pcm->xmtr[tx].ch_outsize * sizeof (complex));
 		SetTXAPreIQCMonitorRun (chid (stream, 0), pcm->xmtr[tx].monitor_preps);
 		if (pcm->xmtr[tx].monitor_preps && !psidetone[tx]->run_st)
-			GetTXAPreIQCMonitor (chid (stream, 0), pcm->xmtr[tx].ch_outsize, pcm->xmtr[tx].out[2]);
+			GetTXAPreIQCMonitor (chid (stream, 0), pcm->xmtr[tx].ch_outsize, pcm->xmtr[tx].monitor);
 		// VA2CST - Pre-PureSignal monitor - end
 		// VA2CST - Monitor mono - begin
-		// out[2] is a private copy for the monitor (not interleaved/sent to the radio).
 		// Copy I into Q so the monitor is heard in mono (I on both channels).
 		if (pcm->xmtr[tx].monitor_mono)
 		{
 			int n;
-			double* mon = pcm->xmtr[tx].out[2];
+			double* mon = pcm->xmtr[tx].monitor;
 			for (n = 0; n < pcm->xmtr[tx].ch_outsize; n++)
 				mon[2 * n + 1] = mon[2 * n + 0];
 		}
 		// VA2CST - Monitor mono - end
-		xMixAudio (0, 0, chid (stream, 0), pcm->xmtr[tx].out[2]);								// mix monitor audio
+		xpipe (stream, 1, pcm->xmtr[tx].out);
+		// Spectrum0 (1, stream, 0, 0, pcm->xmtr[tx].out[0]);									// panadapter
+		xMixAudio (0, 0, chid (stream, 0), pcm->xmtr[tx].monitor);								// mix monitor audio (VA2CST: was out[2])
 		xtxgain (pcm->xmtr[tx].pgain);															// Gain for Penelope & amp_protect
 		xeer (pcm->xmtr[tx].peer);																// EER transmission
 		xilv(pcm->xmtr[tx].pilv, pcm->xmtr[tx].out);											// interleave EER, call Outbound()

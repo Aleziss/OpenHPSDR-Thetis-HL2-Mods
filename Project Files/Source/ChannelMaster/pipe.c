@@ -231,10 +231,12 @@ void xpipe (int stream, int pos, double** buffs)
 			break;
 		case 1: // IQ data
 			xscope(0, 1, buffs[2]);																// scope
-			xvacOUT(0, 2, buffs[2]);															// data to VAC 0
-			xvacOUT(1, 2, buffs[2]);															// data to VAC 1
+			// VA2CST - Monitor to VAC and TCI - begin (was buffs[2]: the Mono and Pre-PS options had no effect there)
+			xvacOUT(0, 2, pcm->xmtr[0].monitor);												// data to VAC 0
+			xvacOUT(1, 2, pcm->xmtr[0].monitor);												// data to VAC 1
 			for (i = 0; i < pcm->cmRCVR; i++)
-				xtciOUT(i, 2, buffs[2]);														// tx monitor into each TCI rx audio stream
+				xtciOUT(i, 2, pcm->xmtr[0].monitor);											// tx monitor into each TCI rx audio stream
+			// VA2CST - Monitor to VAC and TCI - end
 			xrecordwave(0, 1, 1, buffs[2]);														// wav recorder 0
 			xrecordwave(1, 1, 1, buffs[2]);														// wav recorder 1
 			break;

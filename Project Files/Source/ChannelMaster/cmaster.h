@@ -95,6 +95,7 @@ typedef struct _cmaster
 		AAMIX pavoxmix;												// anti-vox mixer
 		volatile long use_tci_audio;								// use TCI TX audio instead of other TX sources
 		// VA2CST - Monitor mono - begin
+		double* monitor;											// monitor audio, for the main output, VAC and TCI
 		volatile long monitor_mono;									// 1 = monitor I on both channels, 0 = original I/Q stereo
 		volatile long monitor_preps;								// 1 = monitor taken before PureSignal correction
 		// VA2CST - Monitor mono - end
