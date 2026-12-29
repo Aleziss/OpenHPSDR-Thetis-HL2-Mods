@@ -332,7 +332,7 @@ Both options are in **Setup → Transmit → Monitor**. Right-clicking the **MON
 
 Checkbox **"Mono (I only)"** (default: on)
 
-The TX monitor plays the I channel in both ears, in every mode. Before, the monitor was I in one ear and Q in the other, which sounds strange in headphones. Only the monitor buffer is changed; the TX signal is not touched.
+The TX monitor plays the I channel in both ears, in every mode. Before, the monitor was I in one ear and Q in the other, which sounds strange in headphones. Only the monitor buffer is changed; the TX signal is not touched. In CW, the sidetone is also the same in both ears.
 
 ### Pre-PureSignal monitor
 
@@ -341,7 +341,7 @@ Checkbox **"Pre-PS"** (default: on)
 With PureSignal active, the normal monitor plays the **predistorted** signal, which sounds rough or crackly. With this option, the monitor listens to the signal **before** the PureSignal correction, so you hear clean audio, while the HL2 still receives the corrected signal.
 
 - Same latency and same TX→RX ramp as the original monitor, so no added click.
-- Off in CW (CW sidetone is unchanged).
+- Not used in CW: it has no effect on the sidetone.
 
 ---
 

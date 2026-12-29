@@ -144,6 +144,8 @@ The `monitor` buffer goes to the three places where the operator listens:
 - the main audio output (`xMixAudio`);
 - **VAC** and **TCI** (`xvacOUT` and `xtciOUT` in `pipe.c`).
 
+In CW, the copy holds the sidetone, so Mono also applies to it: same tone in both ears, instead of I and Q. Pre-PS is not used in CW.
+
 `out[2]` itself is not changed, so the scope and the wave recorder work as in stock Thetis. In Mods 1 and 2, the options were applied after `xpipe`, so they had no effect on VAC and TCI.
 
 The flag is a `volatile long` in the transmitter struct, set with `_InterlockedExchange` from `SetMonitorMono()`, because the UI thread and the audio thread both use it.
