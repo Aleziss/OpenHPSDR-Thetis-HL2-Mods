@@ -1,6 +1,6 @@
 # Developer notes — Thetis AM (VA2CST edition)
 
-This document explains **why** the code was changed the way it was. To see **what** changed line by line, read the patch files in [`patches/`](patches/).
+This document explains **why** the code was changed the way it was. To see **what** changed line by line, compare with the original Thetis: see [Seeing the changes](#1-seeing-the-changes).
 
 - Base: OpenHPSDR Thetis, MI0BOT fork, **2.10.3.15** (Hermes-Lite 2, protocol 1)
 - Every change is marked with `VA2CST` comments. Search for `VA2CST` to find them all.
@@ -10,7 +10,7 @@ This document explains **why** the code was changed the way it was. To see **wha
 
 ## Contents
 
-1. [Patch files](#1-patch-files)
+1. [Seeing the changes](#1-seeing-the-changes)
 2. [Which binary contains what](#2-which-binary-contains-what)
 3. [HL2 IO Board / ATU](#3-hl2-io-board--atu)
 4. [AM modulator: asymmetry and carrier control](#4-am-modulator-asymmetry-and-carrier-control)
@@ -24,22 +24,15 @@ This document explains **why** the code was changed the way it was. To see **wha
 
 ---
 
-## 1. Patch files
+## 1. Seeing the changes
 
-| File | From → to | Content |
-|---|---|---|
-| `patches/1-hl2-io-board.patch` | stock 2.10.3.15 → IO Board version | ATU timeout, SHIFT+TUN bypass, hardware TUNE button, CAT and MIDI commands |
-| `patches/2-am-monitor-and-receive.patch` | IO Board version → AM version | AM asymmetry, AMC/DCC, mono monitor, pre-PS monitor, MON right-click, SAS, ISB, independent sideband filters |
-| `patches/all-changes-vs-2.10.3.15.patch` | stock 2.10.3.15 → AM version | Both of the above together |
-
-Apply on a clean 2.10.3.15 tree (from the folder that contains `Project Files`):
+The repository holds the complete source, with the history of MI0BOT. Commit `0cef1c9` is the original 2.10.3.15:
 
 ```
-git apply --check patches/all-changes-vs-2.10.3.15.patch
-git apply patches/all-changes-vs-2.10.3.15.patch
+git diff 0cef1c9 main -- "Project Files/Source"
 ```
 
-`Console/VersionInfo.cs` is left out on purpose: it is rewritten by the build.
+You can also search the source for `VA2CST`.
 
 ---
 
@@ -110,12 +103,15 @@ c   = carrier level (c_level), possibly reduced by carrier control
 s   = a_level * x                      // same scaling as stock
 if asymmetry on and x >= 0:  s *= pos_peak
 else if s < -neg_limit * c:  s = -neg_limit * c
-env = clamp(c + s, 0, 1)
+env = c + s
+if asymmetry on and env > knee:  env = knee + (ceiling - knee) * tanh((env - knee) / (ceiling - knee))
+env = clamp(env, 0, 1)
 out = mult * env                       // same 1/sqrt(2) as stock
 ```
 
 - **Same scaling as stock** (`c_level + a_level * x`), so the negative half is identical to "off" until it reaches the limit. This was checked on the scope: negative peaks unchanged, positive peaks exactly ×1.50 at 150 %.
 - The negative limit is relative to the **effective** carrier `c`. When carrier control lowers the carrier, the limit follows, so the envelope never pinches off.
+- **Soft peaks** (asymmetry only): `ceiling = 0.97`, `knee = 0.85 × ceiling`. The first version only had the clamp at 1.0. Sharp corners ring above full scale after the output resampler, so voice peaks went past the PureSignal calibration range (`GetPk` 0.242 for `SetPk` 0.233, measured on the air). Rounded, `GetPk` stays at 0.2265, and PureSignal calibrates as often as before or more. Ceilings of 97 % and 100 % were compared on a KiwiSDR with no audible difference, so the value is fixed: no setting. Below the knee, the signal is unchanged.
 - Safety clamp 0…1: the envelope can never go negative (phase reversal) or above full scale.
 
 ### Carrier control (AMC / DCC)
@@ -354,5 +350,5 @@ Tip for PureSignal in AM: calibrate in 2TONE at the same power, then switch to A
 - **Protocol 2:** the tap is taken before `xcfir` as well (CFIR is used in protocol 2 only), so the monitor does not include the CFIR compensation. Only protocol 1 (HL2) has been tested.
 - **SAS / ISB with noise reduction:** NR, NR2, NR3, NR4, ANF and SNB are single-channel, so the output falls back to mono while any of them is on. Running them on both channels would be possible but heavy (two instances, twice the CPU).
 - **ISB rotation:** with a frequency offset the image rotates between the ears (binaural beat at 2 × offset). Removing it needs a coherent DSB demodulator (Costas loop), a possible future option in the same `amd.c` mode.
-- **AM asymmetry headroom:** the envelope is clamped at full scale (1.0). The internal carrier level is `c = 0.5 × sqrt(AM Carrier Level / 100)`, so `c = 0.5` at the recommended setting (100 %). With `pos_peak = 1.5`, the positive side is scaled cleanly as long as the audio stays below about 67 % modulation (`0.5 + 0.5 × x × 1.5 ≤ 1`). Above that, the clamp clips the top of the positive peaks (positive modulation is then at most 100 %). Positive modulation above 100 % needs a lower carrier: `c ≤ 1 / (1 + P)`, for example `c = 0.4` (Carrier Level 64 %) for 150 % positive with 100 % negative.
-- **AM asymmetry and PEP:** PEP / carrier power = `(1 + m+)²`, where `m+` is the actual positive modulation. Because of the clamp it can never exceed `(1 / c)²`: 4 × at Carrier Level 100 %, 6.25 × at 64 %.
+- **AM asymmetry headroom:** the internal carrier level is `c = 0.5 × sqrt(AM Carrier Level / 100)`, so `c = 0.5` at the recommended setting (100 %). The envelope is unchanged up to the knee (0.8245, or 65 % positive modulation), then rounded toward 0.97 (94 %). More positive modulation needs a lower carrier: at `c = 0.4` (Carrier Level 64 %) the ceiling is about 142 %.
+- **AM asymmetry and PEP:** PEP / carrier power = `(1 + m+)²`, where `m+` is the actual positive modulation. It can never exceed `(0.97 / c)²`: 3.8 × at Carrier Level 100 %, 5.9 × at 64 %.

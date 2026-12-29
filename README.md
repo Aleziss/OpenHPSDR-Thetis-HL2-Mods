@@ -8,11 +8,11 @@ A modified build of [MI0BOT's OpenHPSDR-Thetis](https://github.com/mi0bot/OpenHP
 - **TX monitor improvements** — mono monitor, pre-PureSignal monitor
 - **RAC (Canada) HF band plan** — optional, with the Canadian 60 m channels
 
-The title bar shows **"HL2 (MI0BOT) + VA2CST Mods"**, so you always know which version is running.
+The title bar shows **"HL2 (MI0BOT) + Mods 2 (VA2CST)"**, so you always know which version is running.
 
 > [!IMPORTANT]
 > **Users: you only need the zip file from the [Releases](../../releases) page.** See [Installation](#installation).
-> The `Project Files` folder of this repository is the **source code**, provided for transparency and for developers. **Do not copy it into your Thetis installation.**
+> The `Project Files` folder of this repository is the **complete source code** of Thetis with the mods, for developers. **Do not copy it into your Thetis installation.**
 
 > [!NOTE]
 > **Design rule:** nothing here changes the normal behaviour of Thetis unless you turn the new option on. The signal sent to the HL2 is never modified by the monitor features, and PureSignal keeps working as before. Every change in the source is marked with `VA2CST` comments.
@@ -21,13 +21,10 @@ The title bar shows **"HL2 (MI0BOT) + VA2CST Mods"**, so you always know which v
 
 ## Why one repository
 
-This repository started with the HL2 IO Board / ATU changes only. The AM, receive, monitor and band plan features were then developed on top of it in a separate repository ([OpenHPSDR-Thetis-HL2-AM](https://github.com/Aleziss/OpenHPSDR-Thetis-HL2-AM)).
+This repository started with the HL2 IO Board / ATU changes only. The AM, receive, monitor and band plan features were developed in a separate repository, now archived ([OpenHPSDR-Thetis-HL2-AM](https://github.com/Aleziss/OpenHPSDR-Thetis-HL2-AM)). **Everything is now here**, with the complete Thetis source. The ATU features work as before; the new features are optional.
 
-Since that build already contained all the ATU features, keeping two versions meant maintaining the same code twice. **Everything is now in this single repository.** The ATU features work exactly as before; the new features are optional.
-
-- The previous ATU-only version for v2.10.3.15 is still available in the [Releases](../../releases).
-- The version based on Thetis v2.10.3.14 is still available in the release [v2.10.3.14_va2cst_2](../../releases/tag/v2.10.3.14_va2cst_2).
-- The AM repository is archived and points here.
+- [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
+- The earlier ATU-only versions are still available in the [Releases](../../releases).
 
 > [!NOTE]
 > You do not need this modded version of Thetis to use the [HL2IOBoard-LDG-AT1000-ProII](https://github.com/Aleziss/HL2IOBoard-LDG-AT1000-ProII) firmware. With the standard Thetis v2.10.3.15 from MI0BOT, `CTRL+TUN` auto tuning works (up to ~20 s), but the features below are not available.
@@ -49,6 +46,7 @@ Since that build already contained all the ATU features, keeping two versions me
   - [The AM/SAM/DSB setup page](#the-amsamdsb-setup-page)
   - [AM Transmit Asymmetry](#am-transmit-asymmetry)
   - [AM Transmit Carrier Control (AMC / DCC)](#am-transmit-carrier-control-amc--dcc)
+  - [AM with PureSignal](#am-with-puresignal)
 - [Receive: SAS, ISB and independent filters](#receive-sas-isb-and-independent-filters)
 - [TX monitor improvements](#tx-monitor-improvements)
 - [RAC (Canada) HF band plan](#rac-canada-hf-band-plan)
@@ -62,40 +60,41 @@ Since that build already contained all the ATU features, keeping two versions me
 
 ## Installation
 
-This build replaces files in an existing installation of Thetis MI0BOT **v2.10.3.15**. There is no installer.
+This build replaces files in an existing installation of Thetis HL2 by MI0BOT, version **2.10.3.15**.
+
+### Before you start
 
 1. Install MI0BOT's [Thetis v2.10.3.15](https://github.com/mi0bot/OpenHPSDR-Thetis/releases/tag/v2.10.3.15) and check that it starts normally.
-2. **Close Thetis** and **back up your settings database** (copy the folder `%APPDATA%\OpenHPSDR`, or export the database from Thetis).
-3. Download the zip file from the [Releases](../../releases) page and extract it. It contains **six files**:
-   - `Thetis.exe`
-   - `wdsp.dll`
-   - `ChannelMaster.dll`
-   - `Midi2Cat.dll`
-   - `CATStructs.xml`
-   - `Thetis_RAC_BP.xml`
-4. Open your Thetis installation folder (usually `C:\Program Files\OpenHPSDR\Thetis\`; right-click the Thetis shortcut → *Open file location* if you are not sure).
-5. Rename the original files as a backup:
-   ```
-   Thetis.exe        → Thetis.exe.original
-   wdsp.dll          → wdsp.dll.original
-   ChannelMaster.dll → ChannelMaster.dll.original
-   Midi2Cat.dll      → Midi2Cat.dll.original
-   CATStructs.xml    → CATStructs.xml.original
-   ```
-   (`Thetis_RAC_BP.xml` is a new file, there is no original.)
-6. Copy the six files from the zip into the installation folder.
-7. Launch Thetis normally. The new options are off by default (except the two monitor options).
+2. **Back up your settings database**: copy the folder `%APPDATA%\OpenHPSDR`, or export the database from Thetis.
+3. Download the zip file from the [Releases](../../releases/latest) page and **extract all of it** into a folder.
+4. **Close Thetis.**
+
+### With the setup file (recommended)
+
+1. Double-click **`VA2CST-Mods-Setup.bat`**. Windows asks for permission to change the Thetis folder: answer **Yes**.
+2. Choose **1** to install the mods.
+3. Start Thetis as usual. The title bar shows **"+ Mods 2 (VA2CST)"**.
+
+The setup checks the version of Thetis, saves the original files in the folder `VA2CST_backup` of Thetis, and checks every file it copies. If your Thetis is not in `C:\Program Files\OpenHPSDR\Thetis-HL2`, drop its folder on `VA2CST-Mods-Setup.bat` with the mouse.
+
+**To go back to the original Thetis**, close Thetis, run the same file again and choose **2**.
+
+### By hand
+
+1. Open your Thetis folder (usually `C:\Program Files\OpenHPSDR\Thetis-HL2\`; right-click the Thetis shortcut → *Open file location* if you are not sure).
+2. Rename the original files as a backup: add `.original` to `Thetis.exe`, `wdsp.dll`, `ChannelMaster.dll`, `Midi2Cat.dll` and `CATStructs.xml`.
+3. Copy these six files from the zip into the Thetis folder: the five files above and `Thetis_RAC_BP.xml` (a new file, there is no original).
+
+To go back, delete the six files and remove `.original` from the backups.
 
 > [!IMPORTANT]
 > **Replace the files together.** Replacing only `Thetis.exe` will not work: the new options call functions that only exist in the new `wdsp.dll` and `ChannelMaster.dll`. `CATStructs.xml` describes the CAT commands (Thetis rejects `ZZTT` and `ZZTY` without it), and `Midi2Cat.dll` contains the list of MIDI commands.
 
 > [!NOTE]
-> Your settings should be kept, since this version uses the same settings database as the standard v2.10.3.15. Some visual settings may change (for example the title bar color, or buttons such as TX FL being enabled), similar to a new install even though it is not one.
->
-> To go back to the standard version, delete the modified files and `Thetis_RAC_BP.xml`, and remove `.original` from the backups.
+> The new options are off by default, except the two monitor options. Your settings should be kept, since this version uses the same settings database as the standard v2.10.3.15. Some visual settings may change (for example the title bar color, or buttons such as TX FL being enabled), similar to a new install even though it is not one.
 
 > [!NOTE]
-> Your antivirus may flag an unsigned executable. You may need to add an exception. The source code of every modified file is provided in this repository for full transparency.
+> Windows or your antivirus may warn about these files, because they are not signed. The complete source code is in this repository.
 
 ---
 
@@ -233,9 +232,9 @@ The pictures below were taken in a separate test at a lower tone level (1 V/div,
 
 ![Asymmetric AM on the scope](docs/images/scope-am-asymmetry.png)
 
-> **Headroom:** keep the AM Carrier Level (Setup → Transmit → AM) at **100 %**, as in normal AM. The positive peaks are multiplied by *Positive peak* as long as the audio stays below about **65 % modulation**. Above that, a safety limit clips the top of the peaks at full scale (no splatter from going over, but the peaks become flat). If you want positive peaks above 100 % modulation, lower the Carrier Level (for example about 64 % for 150 % positive with 100 % negative).
+> **Headroom:** keep the AM Carrier Level (Setup → Transmit → AM) at **100 %**, as in normal AM. The positive peaks are multiplied by *Positive peak* up to about 65 % positive modulation. Above that, they are **rounded smoothly** and never go past about 94 %, instead of being cut off flat. This is automatic, there is no setting. If you want more positive modulation, lower the Carrier Level: at 64 % it can reach about 140 %.
 >
-> ⚠️ **PEP:** PEP = (1 + positive modulation)² × carrier power. At Carrier Level 100 % the safety limit keeps it at **4 × the carrier power** or less. With an external amplifier, set the carrier to about **¼ of its linear PEP rating** or less: flat-topped peaks on the scope mean something in the chain is saturating.
+> ⚠️ **PEP:** PEP = (1 + positive modulation)² × carrier power. At Carrier Level 100 % it stays just under **4 × the carrier power**. With an external amplifier, set the carrier to about **¼ of its linear PEP rating** or less: flat-topped peaks on the scope mean something in the chain is saturating.
 
 ### AM Transmit Carrier Control (AMC / DCC)
 
@@ -254,6 +253,20 @@ Changes the carrier level according to the audio level.
 | Release | 20 – 2000 ms | 300 ms |
 
 AMC and DCC can be combined with the asymmetry. Note: in DCC mode, the carrier only returns to full level at about 100 % audio. A sensitivity setting may be added later.
+
+### AM with PureSignal
+
+PureSignal works in AM, with or without the asymmetry. A few things to know:
+
+1. **Leave room in your amplifiers.** In AM the peaks are 4 times the carrier power. A drive level that is fine in SSB can saturate a driver or an amplifier in AM, and PureSignal cannot repair peaks that are cut off. If you hear random distortion, lower the Drive by 2 or 3 dB first.
+2. **Calibrate with 2TON**, at about the same PEP as your AM signal: turn on **PS-A**, press **2TON** until *Correcting* is green in the PureSignal window (*Linearity* menu), then stop it. With voice only, the first calibration can take 30 seconds or more, because PureSignal must see every level up to the peak.
+3. **Then choose:**
+   - **PS-A left on:** PureSignal keeps calibrating while you talk.
+   - **Single Cal**, pressed while 2TON is still on: the correction is calculated once and kept. PS-A turns off by itself, **but the correction stays on**. Do it again when you change band, power or antenna.
+
+After a Single Cal, these are normal: the *Feedback / Pure Signal2* bar of the main window stays grey, `cor.cnt` no longer moves, and S-ATT may go to 31 on transmit (option *Force ATT on Tx to 31 when PS-A is off*; it only affects the feedback receiver). Look at **Correcting** in the PureSignal window: green means that your signal is corrected.
+
+`GetPk` is the highest peak seen, and it should stay close to `SetPk` or below. With the asymmetry on, it stays about 3 % below (0.226 for 0.233): this is normal.
 
 ---
 
@@ -351,8 +364,8 @@ Advanced: a copy of `Thetis_RAC_BP.xml` placed next to `database.xml` (`%APPDATA
 
 ## Operating notes
 
-- **PureSignal in AM:** calibrate in 2TONE at the same power, then switch to AM (or use *Relax Tolerance*).
-- **Checking PureSignal after changes:** "Correcting" status, feedback about 146, AmpView unchanged.
+- **PureSignal in AM:** see [AM with PureSignal](#am-with-puresignal).
+- **Checking PureSignal after changes:** "Correcting" status, feedback between 128 and 181, AmpView unchanged.
 - **Monitor latency:** can be reduced in Setup → DSP → Options (Low Latency filter type, filter size, TX buffer size) and in the ASIO buffer settings.
 - A low "thump" can be heard in the monitor at RX/TX transitions in AM. This also exists in stock Thetis (the carrier is DC in the I channel).
 - **Reading the RF envelope on a scope:** an AM signal looks like a mirror image above and below the centre line; look at the top half only. Flat tops mean saturation somewhere in the chain. An envelope that changes shape with the trigger level is a sampling effect of the scope (use Peak Detect if available).
@@ -378,7 +391,7 @@ Advanced: a copy of `Thetis_RAC_BP.xml` placed next to `database.xml` (`%APPDATA
 
 ## For developers
 
-The modified source files are in [`Project Files/Source`](Project%20Files/Source), in the same folder structure as MI0BOT's repository, so each file can be compared with the original of v2.10.3.15. They are **not** needed to install this version (see [Installation](#installation)).
+This repository holds the **complete source** of MI0BOT's Thetis v2.10.3.15 with the mods, ready to build, in [`Project Files/Source`](Project%20Files/Source). It is **not** needed to install this version (see [Installation](#installation)).
 
 - Every change is marked with `VA2CST` comments (`// VA2CST - ... - begin` / `// VA2CST - ... - end`). Search the source for `VA2CST` to see all of them.
 - [CODE_CHANGES.md](CODE_CHANGES.md) shows the HL2 IO Board / ATU changes with a short explanation.
@@ -393,7 +406,8 @@ The modified source files are in [`Project Files/Source`](Project%20Files/Source
 | `Console/setup.cs`, `Console/setup.designer.cs` | AM/SAM/DSB page, Monitor options, RAC band plan checkbox |
 | `Console/dsp.cs`, `Console/radio.cs`, `Console/cmaster.cs` | Links between Thetis and the new WDSP / ChannelMaster functions |
 | `Console/database.cs` | RAC band plan loader |
-| `Console/titlebar.cs` | "+ VA2CST Mods" in the title bar |
+| `Console/titlebar.cs`, `Thetis.csproj` | "+ Mods N (VA2CST)" in the title bar, build date, branch and commit |
+| `Console/HPSDR/IoBoardHl2.cs` | A "busy" answer from the HL2 is not taken as register data |
 | `Console/CAT/CATCommands.cs`, `CATParser.cs`, `CATStructs.xml` | `ZZTT` and `ZZTY` CAT commands |
 | `Console/Midi2CatCommands.cs` | `HL2AutoTune` and `HL2TunerResetBypass` MIDI methods |
 | `Midi2Cat/Midi2Cat.Data/CatCmdDb.cs` | MIDI commands 802 "HL2 Auto Tune" and 803 "HL2 Tuner Reset/Bypass" |
@@ -407,6 +421,8 @@ The modified source files are in [`Project Files/Source`](Project%20Files/Source
 - **TUNE button on the tuner:** a new variable `key_was_high` tracks the KEY line (In2, bit 2 of `REG_INPUT_PINS`). In the IO Board polling loop, when In2 goes from HIGH to LOW while auto tune is idle, Thetis starts the tune and keeps the carrier while KEY stays LOW. A new `case AutoTuneState.Idle` in `ProtocolEvent.RequestRF` handles the RF request in that situation.
 - **`SHIFT+TUN`:** a new state `Bypass` is added at the end of `AutoTuneState`. On `SHIFT+TUN`, Thetis writes **2** to `REG_ANTENNA_TUNER` on the next I2C cycle (no RF), then releases TUN. The IO Board firmware makes the 70 ms START pulse.
 - **CAT and MIDI:** `HL2TunerRequest(bool bypass)` follows exactly the same path as a click on TUN with `CTRL` or `SHIFT`, after checking that the IO Board auto tune is ready. `HL2TunerStop()` releases TUN during a tune, and `HL2AutoTuneActive` tells if a tune is in progress.
+
+**Making the release zip:** after *Rebuild Solution* on the branch `main`, run `packaging\make-release.bat`. The list of files is in `VA2CST-Mods-Setup.bat` only (`REPLACE` and `ADD`).
 
 **Building:** open `Project Files\Source\Thetis_VS2026.sln` and build **Release / x64** with Visual Studio (".NET desktop development" and "Desktop development with C++" workloads). The WiX installer project can be ignored. Built and tested with Visual Studio 2026 Community (version 18.13.0). The build copies `CATStructs.xml` to `Project Files\bin\x64\Release\` with `Thetis.exe` and `Midi2Cat.dll`.
 
