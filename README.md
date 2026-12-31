@@ -8,7 +8,7 @@ A modified build of [MI0BOT's OpenHPSDR-Thetis](https://github.com/mi0bot/OpenHP
 - **TX monitor improvements** — mono monitor, pre-PureSignal monitor
 - **RAC (Canada) HF band plan** — optional, with the Canadian 60 m channels
 
-The title bar shows **"HL2 (MI0BOT) + Mods 2 (VA2CST)"**, so you always know which version is running.
+The title bar shows **"HL2 (MI0BOT) + Mods 3 (VA2CST)"**, so you always know which version is running.
 
 > [!IMPORTANT]
 > **Users: you only need the zip file from the [Releases](../../releases) page.** See [Installation](#installation).
@@ -73,7 +73,7 @@ This build replaces files in an existing installation of Thetis HL2 by MI0BOT, v
 
 1. Double-click **`VA2CST-Mods-Setup.bat`**. Windows asks for permission to change the Thetis folder: answer **Yes**.
 2. Choose **1** to install the mods.
-3. Start Thetis as usual. The title bar shows **"+ Mods 2 (VA2CST)"**.
+3. Start Thetis as usual. The title bar shows **"+ Mods 3 (VA2CST)"**.
 
 The setup checks the version of Thetis, saves the original files in the folder `VA2CST_backup` of Thetis, and checks every file it copies. If your Thetis is not in `C:\Program Files\OpenHPSDR\Thetis-HL2`, a window asks you to choose its folder.
 
@@ -324,7 +324,7 @@ Useful to cut an interfering station on one side only, or to make one sideband n
 Both options are in **Setup → Transmit → Monitor**. Right-clicking the **MON** button on the main window opens this page. They work whether you listen through the main audio output (cmASIO), VAC or TCI.
 
 > [!NOTE]
-> In Mods 1 and Mods 2, these options only work on the main audio output. VAC and TCI are added in Mods 3 (in progress).
+> In Mods 1 and Mods 2, these options only worked on the main audio output.
 
 ![Monitor group](docs/images/setup-transmit-monitor.png)
 
