@@ -3,6 +3,10 @@
 The version is shown in the Thetis title bar, for example `+ Mods 1 (VA2CST)`.
 `dev` means a version in progress; the name in brackets is the git branch and commit it was built from.
 
+## Mods 4 (in progress)
+
+- Nothing yet.
+
 ## Mods 3 - 2026-12-31 (`v2.10.3.15_va2cst_mods_3`, based on Thetis 2.10.3.15 HL2 by MI0BOT)
 
 - **TX monitor:** the "Mono (I only)" and "Pre-PS" options now also work when you listen through VAC or TCI. In Mods 1 and 2 they only worked on the main audio output (cmASIO).
