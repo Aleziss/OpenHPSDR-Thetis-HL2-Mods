@@ -1028,7 +1028,7 @@ namespace System.Windows.Forms
 				Color back = skin.GetPixel(w / 2, h - 3);
 				Thetis.ModernStyle.Paint(bmp, delegate(int x, int y, Color old)
 				{
-					return y < title.Bottom && x >= title.Left && x < title.Right + 3 ? old : _modern.GroupPixel(x, y, w, h, line, back, old);
+					return title.Width > 0 && y < title.Bottom && x >= title.Left && x < title.Right + 3 ? old : _modern.GroupPixel(x, y, w, h, line, back, old);
 				});
 				e.Graphics.DrawImageUnscaled(bmp, 0, 0);
 			}

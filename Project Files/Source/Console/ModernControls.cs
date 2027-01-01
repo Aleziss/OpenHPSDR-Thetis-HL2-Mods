@@ -315,13 +315,17 @@ namespace Thetis
         /// <summary>
         /// Draws the text of a one line text box exactly where Windows puts it, so the cursor and
         /// the mouse still match. origin = position of its client area in the picture.
+        /// centered = in the middle of the height, for the boxes with a border.
         /// </summary>
-        public static void DrawEditText(Graphics g, Control edit, Point origin, Color color, Color selection)
+        public static void DrawEditText(Graphics g, Control edit, Point origin, Color color, Color selection, bool centered = false)
         {
             string s = edit.Text;
             if (s.Length == 0) return;
 
+            // Windows does not always give the vertical position (it can be 0 even if the text is lower)
             Point p = charPosition(edit, 0);
+            if (centered) origin.Y += (edit.ClientSize.Height - edit.Font.Height) / 2 - p.Y;
+
             TextRenderer.DrawText(g, s, edit.Font, new Point(origin.X + p.X, origin.Y + p.Y), color, EDIT_TEXT);
 
             if (!edit.Focused) return;
@@ -366,7 +370,10 @@ namespace Thetis
 
         private static void apply(Control parent, ModernStyle style)
         {
-            foreach (Control c in parent.Controls)
+            // copy: the order of the controls can change below
+            Control[] controls = new Control[parent.Controls.Count];
+            parent.Controls.CopyTo(controls, 0);
+            foreach (Control c in controls)
             {
                 ComboBoxTS combo = c as ComboBoxTS;
                 NumericUpDownTS number = c as NumericUpDownTS;
@@ -414,6 +421,7 @@ namespace Thetis
         private readonly Control _control;
         private readonly bool _display;
         private ModernStyle _style;
+        private int _zOrder = -1;
 
         private static BorderStyle borderOf(Control c)
         {
@@ -451,6 +459,12 @@ namespace Thetis
             _display = borderOf(c) == BorderStyle.Fixed3D;
             c.HandleCreated += handleCreated;
             c.BackColorChanged += backColorChanged;
+            if (!_display && c.Parent != null)
+            {
+                // a label beside the box can cover its right border
+                _zOrder = c.Parent.Controls.GetChildIndex(c);
+                c.BringToFront();
+            }
             if (c.IsHandleCreated) AssignHandle(c.Handle);
         }
 
@@ -458,6 +472,7 @@ namespace Thetis
         {
             _control.HandleCreated -= handleCreated;
             _control.BackColorChanged -= backColorChanged;
+            if (_zOrder >= 0 && _control.Parent != null) _control.Parent.Controls.SetChildIndex(_control, _zOrder);
             ReleaseHandle();
         }
 
@@ -548,7 +563,7 @@ namespace Thetis
                     {
                         Color face = _style.FaceColor(back), text = _style.ReadableText(_control.ForeColor, face);
                         if (!_control.Enabled) text = ModernStyle.Mix(text, face, 0.6f);
-                        ModernControls.DrawEditText(g, _control, new Point(border, border), text, _style.Selection(back));
+                        ModernControls.DrawEditText(g, _control, new Point(border, border), text, _style.Selection(back), true);
                     }
                 }
             }
