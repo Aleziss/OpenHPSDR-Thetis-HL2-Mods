@@ -3,8 +3,8 @@
 //=================================================================
 // VA2CST - modern controls
 // Optional flat, rounded look for the controls that a skin cannot
-// change with images: drop-down lists and number boxes of the main
-// window.
+// change with images: drop-down lists, number boxes, text boxes and
+// frames of the main window.
 //
 // The look is used only when the folder of the current skin contains
 // the file "modern_controls.ini". Without that file, nothing changes.
@@ -207,6 +207,24 @@ namespace Thetis
             return Mix(c, Border(back), Line(d, 1.2f));
         }
 
+        /// <summary>Frame around a group of controls: thin, round corners, more light at the bottom.</summary>
+        public Color GroupPixel(int x, int y, int w, int h, int top, Color back, Color old)
+        {
+            float line = Line(RoundRectDistance(x, y, new RectangleF(0.5f, top + 0.5f, w - 1, h - top - 1), 6), 1);
+            if (line <= 0) return old;
+            float t = (y - top + 1f) / (h - top + 1);
+            if (isLight(back)) return Mix(old, Color.FromArgb(96, 96, 100), line * gradient(t, 0, 0.25f, 1, 0.7f));
+            return Mix(old, add(back, (int)gradient(t, 0, 32, 0.5f, 44, 1, 120)), line * gradient(t, 0, 0.55f, 0.5f, 0.5f, 1, 0.8f));
+        }
+
+        /// <summary>Display sunk into the skin (VFO, meter): inside = its background colour.</summary>
+        public Color DisplayPixel(int x, int y, int w, int h, Color inside, Color back, Color old)
+        {
+            float d = RoundRectDistance(x, y, new RectangleF(1, 1, w - 2, h - 2), 4);
+            Color lip = isLight(back) ? Color.FromArgb(70, 72, 78) : Color.FromArgb(120, 123, 130);
+            return Mix(Mix(old, inside, Fill(d)), lip, Line(d, 1.1f) * gradient((y + 0.5f) / h, 0, 0.02f, 0.5f, 0.15f, 1, 0.55f));
+        }
+
         /// <summary>Colour in the middle of the face.</summary>
         public Color FaceColor(Color back)
         {
@@ -282,6 +300,61 @@ namespace Thetis
             m.Result = IntPtr.Zero;
         }
 
+        private const TextFormatFlags EDIT_TEXT = TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
+        private const int EM_GETSEL = 0x00B0;
+        private const int EM_POSFROMCHAR = 0x00D6;
+
+        [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+        private static Point charPosition(Control edit, int index)
+        {
+            int pos = (int)SendMessage(edit.Handle, EM_POSFROMCHAR, (IntPtr)index, IntPtr.Zero);
+            return new Point((short)(pos & 0xffff), (short)((pos >> 16) & 0xffff));
+        }
+
+        /// <summary>
+        /// Draws the text of a one line text box exactly where Windows puts it, so the cursor and
+        /// the mouse still match. origin = position of its client area in the picture.
+        /// </summary>
+        public static void DrawEditText(Graphics g, Control edit, Point origin, Color color, Color selection)
+        {
+            string s = edit.Text;
+            if (s.Length == 0) return;
+
+            Point p = charPosition(edit, 0);
+            TextRenderer.DrawText(g, s, edit.Font, new Point(origin.X + p.X, origin.Y + p.Y), color, EDIT_TEXT);
+
+            if (!edit.Focused) return;
+            int sel = (int)SendMessage(edit.Handle, EM_GETSEL, IntPtr.Zero, IntPtr.Zero);
+            int start = Math.Min(sel & 0xffff, s.Length), end = Math.Min((sel >> 16) & 0xffff, s.Length);
+            if (end <= start) return;
+
+            string selected = s.Substring(start, end - start);
+            p = charPosition(edit, start);
+            Size size = TextRenderer.MeasureText(g, selected, edit.Font, new Size(int.MaxValue, int.MaxValue), EDIT_TEXT);
+            Rectangle box = new Rectangle(origin.X + p.X, origin.Y + p.Y, size.Width, size.Height);
+            using (Brush b = new SolidBrush(selection)) g.FillRectangle(b, box);
+            TextRenderer.DrawText(g, selected, edit.Font, box.Location, color, EDIT_TEXT);
+        }
+
+        /// <summary>Messages after which a text box draws its text by itself, without WM_PAINT.</summary>
+        public static bool EditDrawsText(ref Message m)
+        {
+            switch (m.Msg)
+            {
+                case 0x0200:    // WM_MOUSEMOVE, selecting with the left button
+                    return ((long)m.WParam & 1) != 0;
+                case 0x0007: case 0x0008:               // WM_SETFOCUS, WM_KILLFOCUS
+                case 0x000A: case 0x000C: case 0x0030:  // WM_ENABLE, WM_SETTEXT, WM_SETFONT
+                case 0x0100: case 0x0102: case 0x0113:  // WM_KEYDOWN, WM_CHAR, WM_TIMER
+                case 0x0201: case 0x0203:               // WM_LBUTTONDOWN, WM_LBUTTONDBLCLK
+                case 0x0300: case 0x0302: case 0x0303: case 0x0304: // WM_CUT, WM_PASTE, WM_CLEAR, WM_UNDO
+                case 0x00B1: case 0x00C2:               // EM_SETSEL, EM_REPLACESEL
+                    return true;
+            }
+            return false;
+        }
+
         /// <summary>
         /// Call after a skin is loaded. Turns the modern look on or off for the
         /// controls of this form, depending on the skin.
@@ -301,9 +374,202 @@ namespace Thetis
                     combo.ModernStyle = style;
                 else if (number != null)
                     number.ModernStyle = style;
+                else if (ModernFrame.Supports(c))
+                    ModernFrame.Apply(c, style);
                 else
+                {
+                    GroupBoxTS group = c as GroupBoxTS;
+                    if (group != null) group.ModernStyle = style;
                     apply(c, style);
+                }
             }
+        }
+    }
+
+    /// <summary>
+    /// Border of the text boxes and of the meters. Two looks:
+    /// 3D border (VFO, band, meter) = display sunk into the skin, Thetis still draws the inside;
+    /// thin border (tune step, memory, band stack) = same face as the lists.
+    /// </summary>
+    public class ModernFrame : NativeWindow
+    {
+        private const int WM_PAINT = 0x000F;
+        private const int WM_ERASEBKGND = 0x0014;
+        private const int WM_NCPAINT = 0x0085;
+        private const int WM_PRINTCLIENT = 0x0318;
+
+        [DllImport("user32.dll")] private static extern IntPtr GetWindowDC(IntPtr hWnd);
+        [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hWnd, IntPtr hdc);
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int w, int h, int flags);
+
+        // gives access to InvokePaintBackground
+        private class BackgroundPainter : Control
+        {
+            public void Draw(Control c, PaintEventArgs e) { InvokePaintBackground(c, e); }
+        }
+
+        private static readonly BackgroundPainter _painter = new BackgroundPainter();
+        private static readonly Dictionary<Control, ModernFrame> _frames = new Dictionary<Control, ModernFrame>();
+
+        private readonly Control _control;
+        private readonly bool _display;
+        private ModernStyle _style;
+
+        private static BorderStyle borderOf(Control c)
+        {
+            TextBoxTS text = c as TextBoxTS;
+            if (text != null && !text.Multiline) return text.BorderStyle;
+            PictureBox picture = c as PictureBox;
+            if (picture != null && picture.BorderStyle == BorderStyle.Fixed3D) return BorderStyle.Fixed3D;
+            return BorderStyle.None;
+        }
+
+        public static bool Supports(Control c) { return borderOf(c) != BorderStyle.None; }
+
+        /// <summary>style = null: back to the border of Windows.</summary>
+        public static void Apply(Control c, ModernStyle style)
+        {
+            ModernFrame frame;
+            _frames.TryGetValue(c, out frame);
+            if (style == null)
+            {
+                if (frame == null) return;
+                frame.detach();
+                _frames.Remove(c);
+            }
+            else if (frame == null)
+                _frames[c] = frame = new ModernFrame(c, style);
+            else
+                frame._style = style;
+            frame.redrawAll();
+        }
+
+        private ModernFrame(Control c, ModernStyle style)
+        {
+            _control = c;
+            _style = style;
+            _display = borderOf(c) == BorderStyle.Fixed3D;
+            c.HandleCreated += handleCreated;
+            c.BackColorChanged += backColorChanged;
+            if (c.IsHandleCreated) AssignHandle(c.Handle);
+        }
+
+        private void detach()
+        {
+            _control.HandleCreated -= handleCreated;
+            _control.BackColorChanged -= backColorChanged;
+            ReleaseHandle();
+        }
+
+        private void handleCreated(object sender, EventArgs e)
+        {
+            ReleaseHandle();
+            AssignHandle(_control.Handle);
+        }
+
+        private void backColorChanged(object sender, EventArgs e) { redrawAll(); }
+
+        private void redrawAll()
+        {
+            if (!_control.IsHandleCreated) return;
+            // SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED: draws the border again
+            SetWindowPos(_control.Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0037);
+            _control.Invalidate();
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            switch (m.Msg)
+            {
+                case WM_NCPAINT:
+                    IntPtr hdc = GetWindowDC(m.HWnd);
+                    if (hdc != IntPtr.Zero)
+                    {
+                        try
+                        {
+                            using (Graphics g = Graphics.FromHdc(hdc)) drawBorder(g);
+                        }
+                        finally { ReleaseDC(m.HWnd, hdc); }
+                    }
+                    m.Result = IntPtr.Zero;
+                    return;
+                case WM_ERASEBKGND:
+                    if (_display) break;
+                    m.Result = (IntPtr)1;
+                    return;
+                case WM_PAINT:
+                    if (_display) break;
+                    ModernControls.PaintWindow(ref m, drawClient);
+                    return;
+                case WM_PRINTCLIENT:
+                    if (_display) break;
+                    using (Graphics g = Graphics.FromHdc(m.WParam)) drawClient(g);
+                    m.Result = IntPtr.Zero;
+                    return;
+            }
+
+            base.WndProc(ref m);
+
+            if (!_display && ModernControls.EditDrawsText(ref m) && _control.IsHandleCreated)
+            {
+                _control.Invalidate();
+                _control.Update();
+            }
+        }
+
+        // width of the border on one side
+        private int border { get { return Math.Max(0, (_control.Width - _control.ClientSize.Width) / 2); } }
+
+        private Bitmap draw(bool withText)
+        {
+            int w = _control.Width, h = _control.Height;
+            Bitmap bmp = new Bitmap(w, h, PixelFormat.Format32bppRgb);
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                // the corners show the real skin behind the control, picture included
+                Color back = Color.Black;
+                if (_control.Parent != null)
+                {
+                    g.TranslateTransform(-_control.Left, -_control.Top);
+                    using (PaintEventArgs pe = new PaintEventArgs(g, _control.Bounds)) _painter.Draw(_control.Parent, pe);
+                    g.ResetTransform();
+                    back = bmp.GetPixel(0, h / 2);
+                }
+
+                if (_display)
+                {
+                    Color inside = _control.BackColor;
+                    ModernStyle.Paint(bmp, delegate (int x, int y, Color old) { return _style.DisplayPixel(x, y, w, h, inside, back, old); });
+                }
+                else
+                {
+                    ModernStyle.Paint(bmp, delegate (int x, int y, Color old) { return _style.FacePixel(x, y, w, h, back, old); });
+                    if (withText)
+                    {
+                        Color face = _style.FaceColor(back), text = _style.ReadableText(_control.ForeColor, face);
+                        if (!_control.Enabled) text = ModernStyle.Mix(text, face, 0.6f);
+                        ModernControls.DrawEditText(g, _control, new Point(border, border), text, _style.Selection(back));
+                    }
+                }
+            }
+            return bmp;
+        }
+
+        private void drawBorder(Graphics g)
+        {
+            int w = _control.Width, h = _control.Height, b = border;
+            if (b == 0 || w <= 2 * b || h <= 2 * b) return;
+            using (Bitmap bmp = draw(false))
+                foreach (Rectangle r in new Rectangle[] { new Rectangle(0, 0, w, b), new Rectangle(0, h - b, w, b), new Rectangle(0, b, b, h - 2 * b), new Rectangle(w - b, b, b, h - 2 * b) })
+                    g.DrawImage(bmp, r, r, GraphicsUnit.Pixel);
+        }
+
+        private void drawClient(Graphics g)
+        {
+            Size size = _control.ClientSize;
+            if (size.Width <= 0 || size.Height <= 0) return;
+            using (Bitmap bmp = draw(true))
+                g.DrawImage(bmp, new Rectangle(Point.Empty, size), new Rectangle(new Point(border, border), size), GraphicsUnit.Pixel);
         }
     }
 }

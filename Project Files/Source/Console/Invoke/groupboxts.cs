@@ -963,5 +963,78 @@ namespace System.Windows.Forms
 		}
 
 		#endregion
+
+		// VA2CST - modern controls - begin
+		#region Modern look
+
+		// The frame is drawn here only when a style is set (see ModernControls.cs).
+
+		private Thetis.ModernStyle _modern = null;
+
+		[Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+		public Thetis.ModernStyle ModernStyle
+		{
+			get { return _modern; }
+			set
+			{
+				_modern = value;
+				base.Invalidate();
+			}
+		}
+
+		protected override void OnPaint(PaintEventArgs e)
+		{
+			int w = base.Width, h = base.Height;
+			if(_modern == null || w < 20 || h < 20)
+			{
+				base.OnPaint(e);
+				return;
+			}
+
+			using(Bitmap skin = new Bitmap(w, h, Drawing.Imaging.PixelFormat.Format32bppRgb))
+			using(Bitmap bmp = new Bitmap(w, h, Drawing.Imaging.PixelFormat.Format32bppRgb))
+			using(Graphics gs = Graphics.FromImage(skin))
+			using(Graphics g = Graphics.FromImage(bmp))
+			{
+				Rectangle all = new Rectangle(0, 0, w, h);
+				using(PaintEventArgs pe = new PaintEventArgs(gs, all)) OnPaintBackground(pe);
+
+				// Windows draws the title at its usual place, then only the title is kept
+				g.DrawImageUnscaled(skin, 0, 0);
+				using(PaintEventArgs pe = new PaintEventArgs(g, all)) base.OnPaint(pe);
+
+				int line = base.Font.Height / 2;	// height of the top line, in the middle of the title
+				Rectangle title = new Rectangle(7, 0, 0, base.Font.Height + 1);
+				if(base.Text.Length > 0)
+					title.Width = TextRenderer.MeasureText(g, base.Text, base.Font, new Drawing.Size(w - 14, h), TextFormatFlags.TextBoxControl | TextFormatFlags.WordBreak).Width;
+
+				// a piece of the original line can remain after the title: nothing there above and below the line
+				while(title.Width > 0)
+				{
+					bool empty = true;
+					for(int y = 0; y < title.Height && empty; y++)
+						empty = Math.Abs(y - line) <= 1 || bmp.GetPixel(title.Right - 1, y) == skin.GetPixel(title.Right - 1, y);
+					if(!empty) break;
+					title.Width--;
+				}
+
+				Region rest = new Region(all);
+				rest.Exclude(title);
+				g.Clip = rest;
+				g.DrawImageUnscaled(skin, 0, 0);
+				g.ResetClip();
+				rest.Dispose();
+
+				Color back = skin.GetPixel(w / 2, h - 3);
+				Thetis.ModernStyle.Paint(bmp, delegate(int x, int y, Color old)
+				{
+					return y < title.Bottom && x >= title.Left && x < title.Right + 3 ? old : _modern.GroupPixel(x, y, w, h, line, back, old);
+				});
+				e.Graphics.DrawImageUnscaled(bmp, 0, 0);
+			}
+		}
+
+		#endregion
+		// VA2CST - modern controls - end
 	}
 }
