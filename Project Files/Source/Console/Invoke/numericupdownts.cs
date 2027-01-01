@@ -1232,6 +1232,7 @@ namespace System.Windows.Forms
 			get { return _modern; }
 			set
 			{
+				bool was = _modern != null;
 				_modern = value;
 
 				if(_modern != null && _modernEdit == null)
@@ -1248,22 +1249,11 @@ namespace System.Windows.Forms
 					if(_modernArrows != null) _modernArrows.Detach();
 					_modernEdit = _modernArrows = null;
 				}
-				redrawModern();
-				// once more after everything else that the change of skin does
-				if(base.IsHandleCreated) base.BeginInvoke(new MethodInvoker(redrawModern));
-			}
-		}
 
-		// the text and the arrows are separate windows: each one is redrawn now, nothing of the old look may stay
-		private void redrawModern()
-		{
-			if(base.IsDisposed || !base.IsHandleCreated) return;
-			base.Invalidate();
-			base.Update();
-			foreach(Control c in base.Controls)
-			{
-				c.Invalidate();
-				c.Update();
+				// Back to the original look: make new windows for the box, the text and the arrows,
+				// like the lists do. The old ones could keep the modern picture on the screen.
+				if(was && _modern == null && base.IsHandleCreated) base.RecreateHandle();
+				else base.Invalidate(true);
 			}
 		}
 
