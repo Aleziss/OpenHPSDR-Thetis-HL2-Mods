@@ -1252,6 +1252,7 @@ namespace System.Windows.Forms
 		// With no style, every override below goes straight to the original code.
 
 		private const int MODERN_ITEM_HEIGHT = 17;
+		private const int MODERN_MIN_LINES = 4;			// even if the list must go out of the window
 		private const int MODERN_MAX_LINES = 16;		// longer lists get a scroll bar
 		private const int WM_PAINT = 0x000F;
 		private const int WM_ERASEBKGND = 0x0014;
@@ -1410,6 +1411,14 @@ namespace System.Windows.Forms
 			_modernChosen = base.SelectedIndex;
 			_modernOpen = true;
 			int lines = Math.Min(Math.Max(base.Items.Count, 1), Math.Max(base.MaxDropDownItems, MODERN_MAX_LINES));
+
+			// stay inside the Thetis window: shorter list with a scroll bar when there is not enough room below
+			Form form = base.FindForm();
+			if(form != null)
+			{
+				int room = form.RectangleToScreen(form.ClientRectangle).Bottom - base.PointToScreen(new Drawing.Point(0, base.Height)).Y;
+				lines = Math.Min(lines, Math.Max((room - 2) / MODERN_ITEM_HEIGHT, MODERN_MIN_LINES));
+			}
 			base.DropDownHeight = lines * MODERN_ITEM_HEIGHT + 2;
 			if(_modernList != null)	// dark or normal scroll bar
 				SetWindowTheme(_modernList.Handle, _modernBack.GetBrightness() < 0.5f ? "DarkMode_Explorer" : null, null);
