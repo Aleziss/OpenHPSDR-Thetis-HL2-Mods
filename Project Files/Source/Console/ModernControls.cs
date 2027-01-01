@@ -3,7 +3,8 @@
 //=================================================================
 // VA2CST - modern controls
 // Optional flat, rounded look for the controls that a skin cannot
-// change with images. Step A: drop-down lists of the main window.
+// change with images: drop-down lists and number boxes of the main
+// window.
 //
 // The look is used only when the folder of the current skin contains
 // the file "modern_controls.ini". Without that file, nothing changes.
@@ -133,6 +134,8 @@ namespace Thetis
         public Color Arrow(Color back) { return get("arrow", Mix(Text(back), back, 0.2f)); }
         public Color ListActive(Color back) { return get("list_active", Mix(ListBack(back), Arrow(back), 0.2f)); }
 
+        public Color Selection(Color back) { return Mix(ListActive(back), Arrow(back), 0.25f); }
+
         /// <summary>Keeps the text colour chosen by Thetis, unless it cannot be read on this skin.</summary>
         public Color ReadableText(Color wanted, Color back)
         {
@@ -194,12 +197,28 @@ namespace Thetis
             return Color.FromArgb(Math.Min(255, c.R + amount), Math.Min(255, c.G + amount), Math.Min(255, c.B + amount));
         }
 
+        /// <summary>Pixel of a closed list or of a number box, without text and arrows.</summary>
+        public Color FacePixel(int x, int y, int w, int h, Color back, Color old)
+        {
+            if (_relief) return reliefPixel(x, y, w, h, back, old);
+
+            float d = RoundRectDistance(x, y, new RectangleF(1, 1, w - 2, h - 2), Math.Max(0, _radius - 1));
+            Color c = Mix(old, Mix(FaceTop(back), FaceBottom(back), y / (h - 1f)), Fill(d));
+            return Mix(c, Border(back), Line(d, 1.2f));
+        }
+
+        /// <summary>Colour in the middle of the face.</summary>
+        public Color FaceColor(Color back)
+        {
+            return _relief ? add(back, 15) : Mix(FaceTop(back), FaceBottom(back), 0.5f);
+        }
+
         /// <summary>
         /// Pixel of a released key, same recipe as the buttons of the Black Matte skin:
         /// dark slot, light on its lower lip, face getting darker to the bottom, light on the upper edge.
         /// back = skin colour behind the control, old = picture of the skin at this pixel.
         /// </summary>
-        public static Color ReliefPixel(int x, int y, int w, int h, Color back, Color old)
+        private static Color reliefPixel(int x, int y, int w, int h, Color back, Color old)
         {
             float shade = isLight(back) ? 0.35f : 1;  // softer shadows on a light skin
             Color grey = Color.FromArgb(140, 140, 144), lip = Color.FromArgb(120, 123, 130), edge = Color.FromArgb(98, 98, 101);
@@ -235,6 +254,34 @@ namespace Thetis
 
     public static class ModernControls
     {
+        [StructLayout(LayoutKind.Sequential)]
+        private struct PAINTSTRUCT
+        {
+            public IntPtr hdc;
+            public int fErase;
+            public int left, top, right, bottom;
+            public int fRestore;
+            public int fIncUpdate;
+            [MarshalAs(UnmanagedType.ByValArray, SizeConst = 32)] public byte[] rgbReserved;
+        }
+
+        [DllImport("user32.dll")] private static extern IntPtr BeginPaint(IntPtr hWnd, ref PAINTSTRUCT ps);
+        [DllImport("user32.dll")] private static extern bool EndPaint(IntPtr hWnd, ref PAINTSTRUCT ps);
+
+        /// <summary>Answers WM_PAINT with our own drawing instead of the one of Windows.</summary>
+        public static void PaintWindow(ref Message m, Action<Graphics> draw)
+        {
+            PAINTSTRUCT ps = new PAINTSTRUCT();
+            IntPtr hdc = BeginPaint(m.HWnd, ref ps);
+            try
+            {
+                if (hdc != IntPtr.Zero)
+                    using (Graphics g = Graphics.FromHdc(hdc)) draw(g);
+            }
+            finally { EndPaint(m.HWnd, ref ps); }
+            m.Result = IntPtr.Zero;
+        }
+
         /// <summary>
         /// Call after a skin is loaded. Turns the modern look on or off for the
         /// controls of this form, depending on the skin.
@@ -249,8 +296,11 @@ namespace Thetis
             foreach (Control c in parent.Controls)
             {
                 ComboBoxTS combo = c as ComboBoxTS;
+                NumericUpDownTS number = c as NumericUpDownTS;
                 if (combo != null)
                     combo.ModernStyle = style;
+                else if (number != null)
+                    number.ModernStyle = style;
                 else
                     apply(c, style);
             }

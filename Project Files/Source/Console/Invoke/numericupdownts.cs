@@ -26,6 +26,7 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using System.Runtime.InteropServices; // VA2CST - modern controls
 using System.Runtime.Remoting;
 
 namespace System.Windows.Forms
@@ -1201,6 +1202,261 @@ namespace System.Windows.Forms
 		}
 
 		#endregion
+
+		// VA2CST - modern controls - begin
+		#region Modern look
+
+		// The box is made of three windows: this control (border), the text box and the two arrows.
+		// Each one shows its part of the same picture. With no style set (see ModernControls.cs),
+		// nothing here is used and Windows draws the box as before.
+
+		private const int WM_SETFOCUS = 0x0007;
+		private const int WM_KILLFOCUS = 0x0008;
+		private const int WM_ENABLE = 0x000A;
+		private const int WM_SETTEXT = 0x000C;
+		private const int WM_PAINT = 0x000F;
+		private const int WM_ERASEBKGND = 0x0014;
+		private const int WM_SETFONT = 0x0030;
+		private const int WM_KEYDOWN = 0x0100;
+		private const int WM_CHAR = 0x0102;
+		private const int WM_TIMER = 0x0113;
+		private const int WM_CTLCOLOREDIT = 0x0133;
+		private const int WM_MOUSEMOVE = 0x0200;
+		private const int WM_LBUTTONDOWN = 0x0201;
+		private const int WM_LBUTTONDBLCLK = 0x0203;
+		private const int WM_CUT = 0x0300;
+		private const int WM_PASTE = 0x0302;
+		private const int WM_CLEAR = 0x0303;
+		private const int WM_UNDO = 0x0304;
+		private const int WM_PRINTCLIENT = 0x0318;
+		private const int EM_GETSEL = 0x00B0;
+		private const int EM_SETSEL = 0x00B1;
+		private const int EM_REPLACESEL = 0x00C2;
+		private const int EM_POSFROMCHAR = 0x00D6;
+		private const int DC_BRUSH = 18;
+
+		[DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+		[DllImport("gdi32.dll")] private static extern int SetBkColor(IntPtr hdc, int color);
+		[DllImport("gdi32.dll")] private static extern int SetTextColor(IntPtr hdc, int color);
+		[DllImport("gdi32.dll")] private static extern int SetDCBrushColor(IntPtr hdc, int color);
+		[DllImport("gdi32.dll")] private static extern IntPtr GetStockObject(int index);
+
+		private Thetis.ModernStyle _modern = null;
+		private ModernPart _modernEdit = null;
+		private ModernPart _modernArrows = null;
+		private Color _modernBack = Color.Black;	// skin colour behind the control
+
+		[Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+		public Thetis.ModernStyle ModernStyle
+		{
+			get { return _modern; }
+			set
+			{
+				_modern = value;
+
+				if(_modern != null && _modernEdit == null)
+				{
+					foreach(Control c in base.Controls)
+					{
+						if(c is TextBoxBase) _modernEdit = new ModernPart(this, c);
+						else if(_modernArrows == null) _modernArrows = new ModernPart(this, c);
+					}
+				}
+				else if(_modern == null)
+				{
+					if(_modernEdit != null) _modernEdit.Detach();
+					if(_modernArrows != null) _modernArrows.Detach();
+					_modernEdit = _modernArrows = null;
+				}
+				base.Invalidate(true);
+			}
+		}
+
+		protected override void WndProc(ref Message m)
+		{
+			if(_modern != null)
+			{
+				switch(m.Msg)
+				{
+					case WM_ERASEBKGND:
+						m.Result = (IntPtr)1;
+						return;
+					case WM_PAINT:
+						Thetis.ModernControls.PaintWindow(ref m, delegate(Graphics g) { drawModernPart(g, null); });
+						return;
+					case WM_PRINTCLIENT:
+						using(Graphics g = Graphics.FromHdc(m.WParam)) drawModernPart(g, null);
+						m.Result = IntPtr.Zero;
+						return;
+					case WM_CTLCOLOREDIT:
+						// what Windows draws while typing, before our own drawing: same colours, no flash
+						Color face = _modern.FaceColor(_modernBack);
+						SetBkColor(m.WParam, ColorTranslator.ToWin32(face));
+						SetTextColor(m.WParam, ColorTranslator.ToWin32(_modern.ReadableText(base.ForeColor, face)));
+						SetDCBrushColor(m.WParam, ColorTranslator.ToWin32(face));
+						m.Result = GetStockObject(DC_BRUSH);
+						return;
+				}
+			}
+			base.WndProc(ref m);
+		}
+
+		// part = null for the control itself
+		private void drawModernPart(Graphics target, ModernPart part)
+		{
+			int w = base.Width, h = base.Height;
+			if(w < 24 || h < 8) return;
+
+			using(Bitmap bmp = new Bitmap(w, h, Drawing.Imaging.PixelFormat.Format32bppRgb))
+			using(Graphics g = Graphics.FromImage(bmp))
+			{
+				// the corners show the real skin behind the control, picture included
+				Control parent = base.Parent;
+				if(parent != null)
+				{
+					g.TranslateTransform(-base.Left, -base.Top);
+					using(PaintEventArgs pe = new PaintEventArgs(g, base.Bounds))
+						InvokePaintBackground(parent, pe);
+					g.ResetTransform();
+					_modernBack = bmp.GetPixel(0, h / 2);
+				}
+
+				Color face = _modern.FaceColor(_modernBack);
+				Color text = _modern.ReadableText(base.ForeColor, face);
+				Color arrow = _modern.Arrow(_modernBack), pressed = Thetis.ModernStyle.Mix(arrow, text, 0.7f);
+				if(!base.Enabled)
+				{
+					text = Thetis.ModernStyle.Mix(text, face, 0.6f);
+					arrow = Thetis.ModernStyle.Mix(arrow, face, 0.6f);
+				}
+
+				// arrow under the mouse button
+				int down = 0;
+				if(_modernArrows != null && _modernArrows.Control.Capture && (MouseButtons & MouseButtons.Left) != 0)
+					down = _modernArrows.Control.PointToClient(MousePosition).Y < _modernArrows.Control.Height / 2 ? 1 : 2;
+				Color arrowUp = down == 1 ? pressed : arrow, arrowDown = down == 2 ? pressed : arrow;
+
+				// a real colour (red for the TX attenuation) is a warning from Thetis: keep it
+				Color tint = base.BackColor;
+				float tinted = Math.Max(tint.R, Math.Max(tint.G, tint.B)) - Math.Min(tint.R, Math.Min(tint.G, tint.B)) > 40 ? 0.6f : 0;
+				RectangleF inside = new RectangleF(2, 2, w - 4, h - 4);
+
+				Thetis.ModernStyle.Paint(bmp, delegate(int x, int y, Color old)
+				{
+					Color c = _modern.FacePixel(x, y, w, h, _modernBack, old);
+					if(tinted > 0)
+						c = Thetis.ModernStyle.Mix(c, tint, tinted * Thetis.ModernStyle.Fill(Thetis.ModernStyle.RoundRectDistance(x, y, inside, 3)));
+					if(y > 3 && y < h - 4)	// line between the number and the arrows
+						c = Thetis.ModernStyle.Mix(c, text, 0.1f * Thetis.ModernStyle.Line(x + 0.5f - (w - 14), 1.5f));
+					if(y < h / 2)
+						return Thetis.ModernStyle.Mix(c, arrowUp, Thetis.ModernStyle.Line(Thetis.ModernStyle.ArrowDistance(x, h - 1 - y, w - 8.5f, h - 4.8f, 3), 1.5f));
+					return Thetis.ModernStyle.Mix(c, arrowDown, Thetis.ModernStyle.Line(Thetis.ModernStyle.ArrowDistance(x, y, w - 8.5f, h - 4.8f, 3), 1.5f));
+				});
+
+				if(part != null && part == _modernEdit) drawModernText(g, text);
+
+				Rectangle r = part == null ? new Rectangle(0, 0, w, h) : part.Control.Bounds;
+				target.DrawImage(bmp, new Rectangle(0, 0, r.Width, r.Height), r, GraphicsUnit.Pixel);
+			}
+		}
+
+		// the text goes exactly where Windows puts it, so the cursor and the mouse still match
+		private void drawModernText(Graphics g, Color color)
+		{
+			Control edit = _modernEdit.Control;
+			string s = edit.Text;
+			if(s.Length == 0) return;
+
+			const TextFormatFlags flags = TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
+			Drawing.Point first = charPosition(edit, 0);
+			TextRenderer.DrawText(g, s, edit.Font, new Drawing.Point(edit.Left + first.X, edit.Top + first.Y), color, flags);
+
+			if(!edit.Focused) return;
+			int sel = (int)SendMessage(edit.Handle, EM_GETSEL, IntPtr.Zero, IntPtr.Zero);
+			int start = Math.Min(sel & 0xffff, s.Length), end = Math.Min((sel >> 16) & 0xffff, s.Length);
+			if(end <= start) return;
+
+			string selected = s.Substring(start, end - start);
+			Drawing.Point p = charPosition(edit, start);
+			Drawing.Size size = TextRenderer.MeasureText(g, selected, edit.Font, new Drawing.Size(int.MaxValue, int.MaxValue), flags);
+			Rectangle box = new Rectangle(edit.Left + p.X, edit.Top + p.Y, size.Width, size.Height);
+			using(Brush b = new SolidBrush(_modern.Selection(_modernBack))) g.FillRectangle(b, box);
+			TextRenderer.DrawText(g, selected, edit.Font, box.Location, color, flags);
+		}
+
+		private static Drawing.Point charPosition(Control edit, int index)
+		{
+			int pos = (int)SendMessage(edit.Handle, EM_POSFROMCHAR, (IntPtr)index, IntPtr.Zero);
+			return new Drawing.Point((short)(pos & 0xffff), (short)((pos >> 16) & 0xffff));
+		}
+
+		private class ModernPart : NativeWindow
+		{
+			private readonly NumericUpDownTS _owner;
+			public readonly Control Control;
+
+			public ModernPart(NumericUpDownTS owner, Control control)
+			{
+				_owner = owner;
+				Control = control;
+				control.HandleCreated += handleCreated;
+				if(control.IsHandleCreated) AssignHandle(control.Handle);
+			}
+
+			public void Detach()
+			{
+				Control.HandleCreated -= handleCreated;
+				ReleaseHandle();
+			}
+
+			private void handleCreated(object sender, EventArgs e)
+			{
+				ReleaseHandle();
+				AssignHandle(Control.Handle);
+			}
+
+			protected override void WndProc(ref Message m)
+			{
+				switch(m.Msg)
+				{
+					case WM_ERASEBKGND:
+						m.Result = (IntPtr)1;
+						return;
+					case WM_PAINT:
+						Thetis.ModernControls.PaintWindow(ref m, delegate(Graphics g) { _owner.drawModernPart(g, this); });
+						return;
+					case WM_PRINTCLIENT:
+						using(Graphics g = Graphics.FromHdc(m.WParam)) _owner.drawModernPart(g, this);
+						m.Result = IntPtr.Zero;
+						return;
+				}
+
+				base.WndProc(ref m);
+
+				if(this != _owner._modernEdit) return;
+				switch(m.Msg)	// Windows draws the text by itself after these messages: draw over it
+				{
+					case WM_MOUSEMOVE:
+						if(((long)m.WParam & 1) != 0) redraw();	// selecting with the left button
+						break;
+					case WM_SETFOCUS: case WM_KILLFOCUS: case WM_ENABLE: case WM_SETTEXT: case WM_SETFONT:
+					case WM_KEYDOWN: case WM_CHAR: case WM_TIMER: case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK:
+					case WM_CUT: case WM_PASTE: case WM_CLEAR: case WM_UNDO: case EM_SETSEL: case EM_REPLACESEL:
+						redraw();
+						break;
+				}
+			}
+
+			private void redraw()
+			{
+				if(!Control.IsHandleCreated) return;
+				Control.Invalidate();
+				Control.Update();
+			}
+		}
+
+		#endregion
+		// VA2CST - modern controls - end
 
 		//MW0LGE_22b
 		private bool _tinyStep = false;

@@ -1267,17 +1267,6 @@ namespace System.Windows.Forms
 		private struct RECT { public int left, top, right, bottom; }
 
 		[StructLayout(LayoutKind.Sequential)]
-		private struct PAINTSTRUCT
-		{
-			public IntPtr hdc;
-			public int fErase;
-			public RECT rcPaint;
-			public int fRestore;
-			public int fIncUpdate;
-			[MarshalAs(UnmanagedType.ByValArray, SizeConst = 32)] public byte[] rgbReserved;
-		}
-
-		[StructLayout(LayoutKind.Sequential)]
 		private struct COMBOBOXINFO
 		{
 			public int cbSize;
@@ -1289,8 +1278,6 @@ namespace System.Windows.Forms
 			public IntPtr hwndList;
 		}
 
-		[DllImport("user32.dll")] private static extern IntPtr BeginPaint(IntPtr hWnd, ref PAINTSTRUCT ps);
-		[DllImport("user32.dll")] private static extern bool EndPaint(IntPtr hWnd, ref PAINTSTRUCT ps);
 		[DllImport("user32.dll")] private static extern bool GetComboBoxInfo(IntPtr hWnd, ref COMBOBOXINFO info);
 		[DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 		[DllImport("user32.dll")] private static extern IntPtr GetWindowDC(IntPtr hWnd);
@@ -1466,15 +1453,7 @@ namespace System.Windows.Forms
 						m.Result = (IntPtr)1;
 						return;
 					case WM_PAINT:
-						PAINTSTRUCT ps = new PAINTSTRUCT();
-						IntPtr hdc = BeginPaint(m.HWnd, ref ps);
-						try
-						{
-							if(hdc != IntPtr.Zero)
-								using(Graphics g = Graphics.FromHdc(hdc)) drawModernFace(g);
-						}
-						finally { EndPaint(m.HWnd, ref ps); }
-						m.Result = IntPtr.Zero;
+						Thetis.ModernControls.PaintWindow(ref m, drawModernFace);
 						return;
 					case WM_PRINTCLIENT:
 						using(Graphics g = Graphics.FromHdc(m.WParam)) drawModernFace(g);
@@ -1505,30 +1484,19 @@ namespace System.Windows.Forms
 				}
 
 				bool enabled = base.Enabled;
-				Color top = _modern.FaceTop(_modernBack), bottom = _modern.FaceBottom(_modernBack);
-				Color border = _modern.Border(_modernBack), arrow = _modern.Arrow(_modernBack);
-				Color text = _modern.ReadableText(base.ForeColor, bottom);
+				Color face = _modern.FaceColor(_modernBack);
+				Color arrow = _modern.Arrow(_modernBack);
+				Color text = _modern.ReadableText(base.ForeColor, face);
 				if(!enabled)
 				{
-					text = Thetis.ModernStyle.Mix(text, bottom, 0.6f);
-					arrow = Thetis.ModernStyle.Mix(arrow, bottom, 0.6f);
+					text = Thetis.ModernStyle.Mix(text, face, 0.6f);
+					arrow = Thetis.ModernStyle.Mix(arrow, face, 0.6f);
 				}
 
-				RectangleF box = new RectangleF(1, 1, w - 2, h - 2);	// middle of the border line
-				float radius = Math.Max(0, _modern.Radius - 1);
 				Thetis.ModernStyle.Paint(bmp, delegate(int x, int y, Color old)
 				{
-					Color c;
-					float d;
-					if(_modern.Relief)
-						c = Thetis.ModernStyle.ReliefPixel(x, y, w, h, _modernBack, old);
-					else
-					{
-						d = Thetis.ModernStyle.RoundRectDistance(x, y, box, radius);
-						c = Thetis.ModernStyle.Mix(old, Thetis.ModernStyle.Mix(top, bottom, y / (h - 1f)), Thetis.ModernStyle.Fill(d));
-						c = Thetis.ModernStyle.Mix(c, border, Thetis.ModernStyle.Line(d, 1.2f));
-					}
-					d = Thetis.ModernStyle.ArrowDistance(x, y, w - 10, h / 2f + 1.5f, 3.1f);
+					Color c = _modern.FacePixel(x, y, w, h, _modernBack, old);
+					float d = Thetis.ModernStyle.ArrowDistance(x, y, w - 10, h / 2f + 1.5f, 3.1f);
 					return Thetis.ModernStyle.Mix(c, arrow, Thetis.ModernStyle.Line(d, 1.5f));
 				});
 
