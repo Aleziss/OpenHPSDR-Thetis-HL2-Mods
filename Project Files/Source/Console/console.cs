@@ -38015,7 +38015,7 @@ namespace Thetis
             panelModeSpecificDigital.Location = new Point(gr_ModeDig_basis_location.X + x, gr_ModeDig_basis_location.Y + v_delta);
             panelModeSpecificFM.Location = new Point(gr_ModeFM_basis_location.X + x, gr_ModeFM_basis_location.Y + v_delta);
 
-            // RX2 row: follows the bottom block (the RX2 meter stays at the right, under the right column)
+            // RX2 row: follows the bottom block, RX2 meter included
             panelRX2Power.Location = new Point(gr_rx2_enable_basis.X + x, gr_rx2_enable_basis.Y + v_delta);
             panelRX2Mixer.Location = new Point(gr_rx2_mixer_basis.X + x, gr_rx2_mixer_basis.Y + v_delta);
             panelRX2RF.Location = new Point(gr_rx2_rf_basis.X + x, gr_rx2_rf_basis.Y + v_delta);
@@ -38026,6 +38026,7 @@ namespace Thetis
             panelRX2Display.Location = new Point(gr_rx2_display_basis.X + x, gr_rx2_display_basis.Y + v_delta);
             panelRX2Mode.Location = new Point(gr_RX2Mode_basis_location.X + x, gr_RX2Mode_basis_location.Y + v_delta);
             panelRX2Filter.Location = new Point(gr_rx2_filter_basis.X + x, gr_rx2_filter_basis.Y + v_delta);
+            grpRX2Meter.Location = new Point(gr_rx2_meter_basis.X + x, gr_rx2_meter_basis.Y + v_delta);
         }
         // VA2CST - grouped layout - end
         private void ResizeConsole(int h_delta, int v_delta)
