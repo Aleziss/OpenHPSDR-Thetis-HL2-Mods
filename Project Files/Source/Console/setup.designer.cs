@@ -53260,7 +53260,7 @@
             this.chkModernControls.Size = new System.Drawing.Size(103, 17);
             this.chkModernControls.TabIndex = 94;
             this.chkModernControls.Text = "Modern controls";
-            this.toolTip1.SetToolTip(this.chkModernControls, "Lists, number boxes and frames of the main window follow the colours of the skin.\r\nSkins with their own settings (modern_controls.ini) always use them, even when this is off.");
+            this.toolTip1.SetToolTip(this.chkModernControls, "Lists, number boxes and frames of the main window use the buttons and the colours of the skin.");
             this.chkModernControls.UseVisualStyleBackColor = true;
             this.chkModernControls.CheckedChanged += new System.EventHandler(this.chkModernControls_CheckedChanged);
             // VA2CST - modern controls - end

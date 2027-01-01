@@ -6,9 +6,9 @@
 // change with images: drop-down lists, number boxes, text boxes and
 // frames of the main window.
 //
-// The look is used when the folder of the current skin contains the file
-// "modern_controls.ini", or for all skins with the option "Modern controls"
-// in Setup > Appearance. Otherwise, nothing changes.
+// Option "Modern controls" in Setup > Appearance. When it is off,
+// nothing changes. Nothing to add to the skins: the lists and the
+// boxes use the picture of an ordinary button of the skin.
 //
 // Copyright (C) 2027 Claude Perreault, VA2CST
 //
@@ -28,7 +28,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
-using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -37,89 +36,62 @@ namespace Thetis
 {
     /// <summary>
     /// Modern look of a skin. Lists and boxes use the button of the skin, stretched.
-    /// Any colour missing from the skin file is calculated from the skin background
-    /// found behind the control.
+    /// The other colours are calculated from the skin background found behind the control.
     /// </summary>
     public class ModernStyle
     {
-        public const string FILE_NAME = "modern_controls.ini";
-
-        private readonly Dictionary<string, Color> _colors = new Dictionary<string, Color>(StringComparer.OrdinalIgnoreCase);
-        private int _radius = 5;
-        private bool _relief = false;
-        private bool _useButton = true;
         private Bitmap _button = null;      // released button of the skin, used as the face of the lists and boxes
+        private Color _led = Color.Empty;   // light of the button when it is on, empty if there is none
         private readonly Dictionary<int, int[]> _buttonFaces = new Dictionary<int, int[]>();    // key = height
 
-        public int Radius { get { return _radius; } }
-
-        /// <summary>true = raised key in a dark slot, like the buttons of the Black Matte skin; false = flat.</summary>
-        public bool Relief { get { return _relief; } }
+        /// <summary>Round corners of the open list and of the boxes without button picture, in pixels.</summary>
+        public int Radius { get { return 5; } }
 
         // ordinary buttons of the main window, same size in Thetis (50 x 23) and without text in the picture
         private static readonly string[] BUTTONS = new string[] { "chkANF", "chkMUT", "chkBIN", "chkDisplayAVG", "radBand160", "radModeUSB" };
         private const float BUTTON_RATIO = 50f / 23f;
 
-        /// <summary>Style with calculated colours and the button of the skin.</summary>
         public ModernStyle(string skinFolder)
         {
             foreach (string name in BUTTONS)
             {
-                string file = Path.Combine(skinFolder, "Console", name + "-0.png");
-                try
-                {
-                    if (!File.Exists(file)) continue;
-                    using (Image image = Image.FromFile(file)) _button = new Bitmap(image);    // copy: the file stays free
-                    return;
-                }
-                catch (Exception ex) { Debug.Print("ModernStyle: " + ex.Message); }
+                _button = loadPicture(Path.Combine(skinFolder, "Console", name + "-0.png"));
+                if (_button == null) continue;
+                using (Bitmap on = loadPicture(Path.Combine(skinFolder, "Console", name + "-1.png")))
+                    if (on != null) _led = findLed(on);
+                return;
             }
         }
 
-        /// <summary>Returns null when the skin does not ask for the modern look.</summary>
-        public static ModernStyle Load(string skinFolder)
+        private static Bitmap loadPicture(string file)
         {
-            string file = Path.Combine(skinFolder, FILE_NAME);
-            string[] lines;
             try
             {
                 if (!File.Exists(file)) return null;
-                lines = File.ReadAllLines(file);
+                using (Image image = Image.FromFile(file)) return new Bitmap(image);    // copy: the file stays free
             }
             catch (Exception ex)
             {
                 Debug.Print("ModernStyle: " + ex.Message);
                 return null;
             }
+        }
 
-            // "name = value", ';' starts a comment, unknown or invalid lines are ignored
-            ModernStyle style = new ModernStyle(skinFolder);
-            foreach (string raw in lines)
-            {
-                string line = raw;
-                int comment = line.IndexOf(';');
-                if (comment >= 0) line = line.Substring(0, comment);
+        // brightest pixel of the lower half, in the middle of the button
+        private static Color findLed(Bitmap on)
+        {
+            int x = on.Width / 2, led = on.Height / 2;
+            for (int y = led; y < on.Height; y++)
+                if (luminance(on.GetPixel(x, y)) > luminance(on.GetPixel(x, led))) led = y;
 
-                int equal = line.IndexOf('=');
-                if (equal < 0) continue;
+            Color c = on.GetPixel(x, led);
+            if (c.A < 200 || luminance(c) < 130) return Color.Empty;
 
-                string key = line.Substring(0, equal).Trim();
-                string value = line.Substring(equal + 1).Trim().TrimStart('#');
-                int n;
-
-                if (key.Equals("radius", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out n))
-                        style._radius = Math.Min(n, 10);
-                }
-                else if (key.Equals("relief", StringComparison.OrdinalIgnoreCase))
-                    style._relief = value == "1";
-                else if (key.Equals("button", StringComparison.OrdinalIgnoreCase))
-                    style._useButton = value != "0";
-                else if (value.Length == 6 && int.TryParse(value, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out n))
-                    style._colors[key] = Color.FromArgb(255, (n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff);
-            }
-            return style;
+            // a white LED gets the colour of the glow just under it
+            int below = led;
+            while (below < on.Height - 1 && luminance(on.GetPixel(x, below)) > luminance(c) - 20) below++;
+            Color glow = on.GetPixel(x, below);
+            return luminance(glow) > 100 ? Mix(c, glow, 0.35f) : Color.FromArgb(255, c.R, c.G, c.B);
         }
 
         private static double luminance(Color c)
@@ -157,23 +129,30 @@ namespace Thetis
                 (int)(a.B + (b.B - a.B) * amountOfB));
         }
 
-        private Color get(string key, Color calculated)
+        private static Color faceTop(Color back) { return faceShift(back, 22, -34); }
+        private static Color faceBottom(Color back) { return faceShift(back, 8, -46); }
+        public Color ListBack(Color back) { return faceShift(back, 12, -44); }
+        public Color ListBorder(Color back) { return shift(back, 50); }
+        public Color ListHover(Color back) { return faceShift(back, 30, -24); }
+        public Color Text(Color back) { return isLight(back) ? Color.FromArgb(32, 32, 34) : Color.FromArgb(222, 222, 226); }
+        public Color Selection(Color back) { return Mix(ListActive(back), Arrow(back), 0.25f); }
+
+        /// <summary>Colour of the LED of the skin, or grey.</summary>
+        public Color Arrow(Color back)
         {
-            Color c;
-            return _colors.TryGetValue(key, out c) ? c : calculated;
+            if (!_led.IsEmpty && !isLight(back)) return _led;
+            return Mix(Text(back), back, 0.2f);
         }
 
-        public Color FaceTop(Color back) { return get("face_top", faceShift(back, 22, -34)); }
-        public Color FaceBottom(Color back) { return get("face_bottom", faceShift(back, 8, -46)); }
-        public Color Border(Color back) { return get("border", faceShift(back, 40, 24)); }
-        public Color ListBack(Color back) { return get("list_back", faceShift(back, 12, -44)); }
-        public Color ListBorder(Color back) { return get("list_border", shift(back, 50)); }
-        public Color ListHover(Color back) { return get("list_hover", faceShift(back, 30, -24)); }
-        public Color Text(Color back) { return get("text", isLight(back) ? Color.FromArgb(32, 32, 34) : Color.FromArgb(222, 222, 226)); }
-        public Color Arrow(Color back) { return get("arrow", Mix(Text(back), back, 0.2f)); }
-        public Color ListActive(Color back) { return get("list_active", Mix(ListBack(back), Arrow(back), 0.2f)); }
-
-        public Color Selection(Color back) { return Mix(ListActive(back), Arrow(back), 0.25f); }
+        /// <summary>Chosen line of the open list: dark tint of the arrow colour.</summary>
+        public Color ListActive(Color back)
+        {
+            Color arrow = Arrow(back);
+            int min = Math.Min(arrow.R, Math.Min(arrow.G, arrow.B)), max = Math.Max(arrow.R, Math.Max(arrow.G, arrow.B));
+            if (max - min < 40) return Mix(ListBack(back), arrow, 0.2f);
+            min = min * 7 / 10;     // less white, more colour
+            return Mix(ListBack(back), Color.FromArgb(arrow.R - min, arrow.G - min, arrow.B - min), 0.45f);
+        }
 
         /// <summary>Keeps the text colour chosen by Thetis, unless it cannot be read on this skin.</summary>
         public Color ReadableText(Color wanted, Color back)
@@ -236,9 +215,6 @@ namespace Thetis
             return Color.FromArgb(Math.Min(255, c.R + amount), Math.Min(255, c.G + amount), Math.Min(255, c.B + amount));
         }
 
-        // colours written in the settings file have priority over the button
-        private bool hasButton { get { return _button != null && _useButton && !_colors.ContainsKey("face_top"); } }
-
         // the button at this height: lines of pixels, width = height * BUTTON_RATIO
         private int[] buttonFace(int h, out int width)
         {
@@ -272,23 +248,28 @@ namespace Thetis
             int width;
             int[] face = buttonFace(h, out width);
             int end = Math.Min(Math.Min(width / 2 - 1, w / 2), 14);
-            float column = x < end ? x : x >= w - end ? width - (w - x)
-                : end + (x - end) * (width - 2f * end - 1) / Math.Max(1, w - 2 * end - 1);
-            int left = (int)column, right = Math.Min(left + 1, width - 1);
+            int left = x, right = x;
+            float part = 0;
+            if (x >= w - end) left = right = width - (w - x);
+            else if (x >= end)
+            {
+                // from one end to the other, without the LED in the middle of the button
+                left = end - 1;
+                right = width - end;
+                part = (x - end + 1f) / (w - 2 * end + 1);
+            }
             Color a = Color.FromArgb(face[y * width + left]), b = Color.FromArgb(face[y * width + right]);
-            Color c = Mix(a, b, column - left);
-            return Mix(old, c, (a.A + (b.A - a.A) * (column - left)) / 255f);
+            return Mix(old, Mix(a, b, part), (a.A + (b.A - a.A) * part) / 255f);
         }
 
         /// <summary>Pixel of a closed list or of a number box, without text and arrows.</summary>
         public Color FacePixel(int x, int y, int w, int h, Color back, Color old)
         {
-            if (_relief) return reliefPixel(x, y, w, h, back, old);
-            if (hasButton) return buttonPixel(x, y, w, h, old);
+            if (_button != null) return buttonPixel(x, y, w, h, old);
 
-            float d = RoundRectDistance(x, y, new RectangleF(1, 1, w - 2, h - 2), Math.Max(0, _radius - 1));
-            Color c = Mix(old, Mix(FaceTop(back), FaceBottom(back), y / (h - 1f)), Fill(d));
-            return Mix(c, Border(back), Line(d, 1.2f));
+            float d = RoundRectDistance(x, y, new RectangleF(1, 1, w - 2, h - 2), Radius - 1);
+            Color c = Mix(old, Mix(faceTop(back), faceBottom(back), y / (h - 1f)), Fill(d));
+            return Mix(c, faceShift(back, 40, 24), Line(d, 1.2f));
         }
 
         /// <summary>Frame around a group of controls: thin, round corners, more light at the bottom.</summary>
@@ -312,38 +293,7 @@ namespace Thetis
         /// <summary>Colour in the middle of the face.</summary>
         public Color FaceColor(Color back)
         {
-            if (!_relief && hasButton) return buttonPixel(50, 10, 100, 21, back);
-            return _relief ? add(back, 15) : Mix(FaceTop(back), FaceBottom(back), 0.5f);
-        }
-
-        /// <summary>
-        /// Pixel of a released key, same recipe as the buttons of the Black Matte skin:
-        /// dark slot, light on its lower lip, face getting darker to the bottom, light on the upper edge.
-        /// back = skin colour behind the control, old = picture of the skin at this pixel.
-        /// </summary>
-        private static Color reliefPixel(int x, int y, int w, int h, Color back, Color old)
-        {
-            float shade = isLight(back) ? 0.35f : 1;  // softer shadows on a light skin
-            Color grey = Color.FromArgb(140, 140, 144), lip = Color.FromArgb(120, 123, 130), edge = Color.FromArgb(98, 98, 101);
-
-            // slot and its lower lip
-            float d = RoundRectDistance(x, y, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 4);
-            Color c = Mix(old, Mix(back, Color.Black, 0.6f * shade), Fill(d));
-            c = Mix(c, lip, Line(d, 1) * gradient((y + 0.5f) / h, 0.6f, 0, 1, 0.28f));
-
-            // face of the key
-            float t = (y - 1.5f) / (h - 4);
-            Color face = Mix(add(back, 19), add(back, 11), Math.Max(0, Math.Min(1, t)));
-            face = Mix(face, grey, gradient(t, 0, 0.169f, 0.3f, 0.078f, 0.55f, 0));
-            face = Mix(face, Color.Black, gradient(t, 0.55f, 0, 1, 0.494f) * shade);
-            float side = Math.Min(x - 1.5f, w - 2.5f - x);
-            face = Mix(face, Color.Black, gradient(side / 7, 0, 0.39f, 1, 0) * shade);
-            c = Mix(c, face, Fill(RoundRectDistance(x, y, new RectangleF(2, 2, w - 4, h - 4), 3)));
-
-            // edge of the key: light at the top, shadow at the bottom
-            float line = Line(RoundRectDistance(x, y, new RectangleF(2.5f, 2.5f, w - 5, h - 5), 2.6f), 1);
-            Color tone = Mix(Color.Black, edge, gradient(t, 0, 1, 0.35f, 0.63f, 1, 0));
-            return Mix(c, tone, line * gradient(t, 0, 0.55f, 0.35f, 0.2f, 1, 0.4f * shade));
+            return _button != null ? buttonPixel(50, 10, 100, 21, back) : Mix(faceTop(back), faceBottom(back), 0.5f);
         }
 
         /// <summary>Part of the pixel covered by a shape, 0 to 1.</summary>
@@ -444,16 +394,10 @@ namespace Thetis
             return false;
         }
 
-        /// <summary>
-        /// Call after a skin is loaded. Turns the modern look on or off for the
-        /// controls of this form, depending on the skin.
-        /// allSkins = also for the skins without settings file, with calculated colours.
-        /// </summary>
-        public static void Apply(Form form, string skinFolder, bool allSkins)
+        /// <summary>Call after a skin is loaded, or when the option is changed.</summary>
+        public static void Apply(Form form, string skinFolder, bool on)
         {
-            ModernStyle style = ModernStyle.Load(skinFolder);
-            if (style == null && allSkins) style = new ModernStyle(skinFolder);
-            apply(form, style);
+            apply(form, on ? new ModernStyle(skinFolder) : null);
         }
 
         private static void apply(Control parent, ModernStyle style)

@@ -5,7 +5,7 @@ The version is shown in the Thetis title bar, for example `+ Mods 1 (VA2CST)`.
 
 ## Mods 4 (in progress)
 
-- **Modern look (test):** drop-down lists, number boxes, text boxes and frames of the main window drawn in the style of the skin (relief or flat). Used with skins that contain a `modern_controls.ini` file, or with all skins when "Modern controls" is on in Setup > Appearance (off by default). Nothing changes otherwise. The Setup window is not changed.
+- **Modern controls (option, off by default):** the drop-down lists, number boxes, text boxes and frames of the main window use the buttons and the colours of the skin, instead of the white Windows look. Works with all skins, nothing to add to them. Setup > Appearance > Skins.
 
 ## Mods 3 - 2026-12-31 (`v2.10.3.15_va2cst_mods_3`, based on Thetis 2.10.3.15 HL2 by MI0BOT)
 
