@@ -43,8 +43,12 @@ namespace Thetis
 
         private readonly Dictionary<string, Color> _colors = new Dictionary<string, Color>(StringComparer.OrdinalIgnoreCase);
         private int _radius = 5;
+        private bool _relief = false;
 
         public int Radius { get { return _radius; } }
+
+        /// <summary>true = raised key in a dark slot, like the buttons of the Black Matte skin; false = flat.</summary>
+        public bool Relief { get { return _relief; } }
 
         /// <summary>Returns null when the skin does not ask for the modern look.</summary>
         public static ModernStyle Load(string skinFolder)
@@ -82,6 +86,8 @@ namespace Thetis
                     if (int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out n))
                         style._radius = Math.Min(n, 10);
                 }
+                else if (key.Equals("relief", StringComparison.OrdinalIgnoreCase))
+                    style._relief = value == "1";
                 else if (value.Length == 6 && int.TryParse(value, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out n))
                     style._colors[key] = Color.FromArgb(255, (n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff);
             }
@@ -171,6 +177,51 @@ namespace Thetis
             float px = Math.Abs(x + 0.5f - tipX), py = tipY - (y + 0.5f);
             float t = Math.Max(0, Math.Min(size, (px + py) / 2));
             return (float)Math.Sqrt((px - t) * (px - t) + (py - t) * (py - t));
+        }
+
+        // value at position t (0 to 1) between the points of a gradient: position, value, position, value...
+        private static float gradient(float t, params float[] stops)
+        {
+            if (t <= stops[0]) return stops[1];
+            for (int i = 2; i < stops.Length; i += 2)
+                if (t <= stops[i])
+                    return stops[i - 1] + (stops[i + 1] - stops[i - 1]) * (t - stops[i - 2]) / (stops[i] - stops[i - 2]);
+            return stops[stops.Length - 1];
+        }
+
+        private static Color add(Color c, int amount)
+        {
+            return Color.FromArgb(Math.Min(255, c.R + amount), Math.Min(255, c.G + amount), Math.Min(255, c.B + amount));
+        }
+
+        /// <summary>
+        /// Pixel of a released key, same recipe as the buttons of the Black Matte skin:
+        /// dark slot, light on its lower lip, face getting darker to the bottom, light on the upper edge.
+        /// back = skin colour behind the control, old = picture of the skin at this pixel.
+        /// </summary>
+        public static Color ReliefPixel(int x, int y, int w, int h, Color back, Color old)
+        {
+            float shade = isLight(back) ? 0.35f : 1;  // softer shadows on a light skin
+            Color grey = Color.FromArgb(140, 140, 144), lip = Color.FromArgb(120, 123, 130), edge = Color.FromArgb(98, 98, 101);
+
+            // slot and its lower lip
+            float d = RoundRectDistance(x, y, new RectangleF(0.5f, 0.5f, w - 1, h - 1), 4);
+            Color c = Mix(old, Mix(back, Color.Black, 0.6f * shade), Fill(d));
+            c = Mix(c, lip, Line(d, 1) * gradient((y + 0.5f) / h, 0.6f, 0, 1, 0.28f));
+
+            // face of the key
+            float t = (y - 1.5f) / (h - 4);
+            Color face = Mix(add(back, 19), add(back, 11), Math.Max(0, Math.Min(1, t)));
+            face = Mix(face, grey, gradient(t, 0, 0.169f, 0.3f, 0.078f, 0.55f, 0));
+            face = Mix(face, Color.Black, gradient(t, 0.55f, 0, 1, 0.494f) * shade);
+            float side = Math.Min(x - 1.5f, w - 2.5f - x);
+            face = Mix(face, Color.Black, gradient(side / 7, 0, 0.39f, 1, 0) * shade);
+            c = Mix(c, face, Fill(RoundRectDistance(x, y, new RectangleF(2, 2, w - 4, h - 4), 3)));
+
+            // edge of the key: light at the top, shadow at the bottom
+            float line = Line(RoundRectDistance(x, y, new RectangleF(2.5f, 2.5f, w - 5, h - 5), 2.6f), 1);
+            Color tone = Mix(Color.Black, edge, gradient(t, 0, 1, 0.35f, 0.63f, 1, 0));
+            return Mix(c, tone, line * gradient(t, 0, 0.55f, 0.35f, 0.2f, 1, 0.4f * shade));
         }
 
         /// <summary>Part of the pixel covered by a shape, 0 to 1.</summary>

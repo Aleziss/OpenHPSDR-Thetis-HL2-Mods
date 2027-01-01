@@ -1518,9 +1518,16 @@ namespace System.Windows.Forms
 				float radius = Math.Max(0, _modern.Radius - 1);
 				Thetis.ModernStyle.Paint(bmp, delegate(int x, int y, Color old)
 				{
-					float d = Thetis.ModernStyle.RoundRectDistance(x, y, box, radius);
-					Color c = Thetis.ModernStyle.Mix(old, Thetis.ModernStyle.Mix(top, bottom, y / (h - 1f)), Thetis.ModernStyle.Fill(d));
-					c = Thetis.ModernStyle.Mix(c, border, Thetis.ModernStyle.Line(d, 1.2f));
+					Color c;
+					float d;
+					if(_modern.Relief)
+						c = Thetis.ModernStyle.ReliefPixel(x, y, w, h, _modernBack, old);
+					else
+					{
+						d = Thetis.ModernStyle.RoundRectDistance(x, y, box, radius);
+						c = Thetis.ModernStyle.Mix(old, Thetis.ModernStyle.Mix(top, bottom, y / (h - 1f)), Thetis.ModernStyle.Fill(d));
+						c = Thetis.ModernStyle.Mix(c, border, Thetis.ModernStyle.Line(d, 1.2f));
+					}
 					d = Thetis.ModernStyle.ArrowDistance(x, y, w - 10, h / 2f + 1.5f, 3.1f);
 					return Thetis.ModernStyle.Mix(c, arrow, Thetis.ModernStyle.Line(d, 1.5f));
 				});
