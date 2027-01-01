@@ -37920,22 +37920,35 @@ namespace Thetis
             panelModeSpecificFM.Location = new Point(gr_ModeFM_basis_location.X + h_delta - (h_delta / 4), gr_ModeFM_basis_location.Y + v_delta);
         }
         // VA2CST - grouped layout - begin
-        // Option "Grouped" (Setup > Appearance > General): the groups of controls keep the spacing of the
+        // Setup > Appearance > General > Main Window Layout: the groups of controls keep the spacing of the
         // smallest window instead of spreading over the window. The extra room stays in one place.
-        private bool _grouped_layout = false;
-        private bool _grouped_layout_centred = false;
-        private bool _grouped_layout_changed = false;   // changed while the display was collapsed
+        public enum GroupLayout
+        {
+            SPREAD = 0, // original Thetis placement
+            LEFT,
+            CENTER,
+            RIGHT
+        }
+        private GroupLayout _group_layout = GroupLayout.SPREAD;
+        private bool _extend_smeter = false;            // RX1 meter fills the room next to VFO B, as in the original
+        private bool _group_layout_changed = false;     // changed while the display was collapsed
         private int _grouped_meter_width = 0;           // RX1 meter width chosen with its handle, 0 = smallest
 
-        public void SetGroupedLayout(bool grouped, bool centred)
+        // with RIGHT, VFO B is already next to the meter: there is no room to fill
+        private bool smeterExtended
         {
-            if (grouped == _grouped_layout && centred == _grouped_layout_centred) return;
+            get { return _extend_smeter && _group_layout != GroupLayout.RIGHT; }
+        }
 
-            _grouped_layout = grouped;
-            _grouped_layout_centred = centred;
+        public void SetGroupLayout(GroupLayout layout, bool extend_smeter)
+        {
+            if (layout == _group_layout && extend_smeter == _extend_smeter) return;
+
+            _group_layout = layout;
+            _extend_smeter = extend_smeter;
 
             if (collapsedDisplay)
-                _grouped_layout_changed = true; // done by ExpandDisplay
+                _group_layout_changed = true; // done by ExpandDisplay
             else
                 ResizeConsole(h_delta, v_delta);
         }
@@ -37943,7 +37956,13 @@ namespace Thetis
         // Called after the normal placement, only when the option is on and the display is expanded.
         private void applyGroupedLayout(int h_delta, int v_delta)
         {
-            int x = _grouped_layout_centred ? h_delta / 2 : 0;
+            int x;
+            switch (_group_layout)
+            {
+                case GroupLayout.CENTER: x = h_delta / 2; break;
+                case GroupLayout.RIGHT: x = h_delta; break;
+                default: x = 0; break;
+            }
 
             // left column: always at the top
             panelPower.Location = gr_power_basis;
@@ -37965,9 +37984,12 @@ namespace Thetis
             grpVFOBetween.Location = new Point(gr_vfobetween_basis_location.X + x, gr_vfobetween_basis_location.Y);
             grpVFOB.Location = new Point(gr_VFOB_basis_location.X + x, gr_VFOB_basis_location.Y);
 
-            // RX1 meter: fixed width at the right, never over VFO B
-            int meter_width = Math.Max(_grouped_meter_width, gr_multi_meter_size_basis.Width);
-            int meter_left = Math.Max(grpVFOB.Right + 8, grpMultimeterMenus.Right - meter_width);
+            // RX1 meter: fixed width at the right, never over VFO B, or extended to VFO B (same formula as the original)
+            int meter_left;
+            if (smeterExtended)
+                meter_left = (grpVFOB.Right + 8) + (int)(m_fMeterPadRatio * (grpMultimeterMenus.Left - (grpVFOB.Right + 8)));
+            else
+                meter_left = Math.Max(grpVFOB.Right + 8, grpMultimeterMenus.Right - Math.Max(_grouped_meter_width, gr_multi_meter_size_basis.Width));
             grpMultimeter.Location = new Point(meter_left, gr_Multimeter_basis_location.Y);
             grpMultimeter.Size = new Size(grpMultimeterMenus.Right - meter_left, gr_multi_meter_size_basis.Height);
             txtMultiText.Size = new Size(grpMultimeter.Size.Width - (gr_multi_meter_size_basis.Width - txt_multi_text_size_basis.Width), txt_multi_text_size_basis.Height);
@@ -38085,7 +38107,7 @@ namespace Thetis
                 panelRX2Mixer.Location = new Point(gr_rx2_mixer_basis.X + (int)(h_delta * 0.078), gr_rx2_mixer_basis.Y + v_delta);
 
                 // VA2CST - grouped layout - begin
-                if (_grouped_layout && !this.collapsedDisplay) applyGroupedLayout(h_delta, v_delta);
+                if (_group_layout != GroupLayout.SPREAD && !this.collapsedDisplay) applyGroupedLayout(h_delta, v_delta);
                 // VA2CST - grouped layout - end
 
                 MeterManager.SetPositionOfDockedMeters();
@@ -42586,13 +42608,13 @@ namespace Thetis
             panelRX2Mode.Size = gr_RX2Mode_basis_size;
 
             // VA2CST - grouped layout - begin
-            if (_grouped_layout_changed)
+            if (_group_layout_changed)
             {
                 // the option was changed while collapsed: place everything again
-                _grouped_layout_changed = false;
+                _group_layout_changed = false;
                 ResizeConsole(h_delta, v_delta);
             }
-            else if (_grouped_layout)
+            else if (_group_layout != GroupLayout.SPREAD)
                 applyGroupedLayout(h_delta, v_delta);
             // VA2CST - grouped layout - end
 
@@ -45479,8 +45501,11 @@ namespace Thetis
                 this.Update();
 
                 // VA2CST - grouped layout - begin
-                if (_grouped_layout)
-                    _grouped_meter_width = grpMultimeter.Width; // the normal layout keeps its own setting
+                if (_group_layout != GroupLayout.SPREAD && !smeterExtended)
+                {
+                    // fixed width: the original setting below is not changed (with RIGHT there is no room to choose)
+                    if (_group_layout != GroupLayout.RIGHT) _grouped_meter_width = grpMultimeter.Width;
+                }
                 else
                 // VA2CST - grouped layout - end
                 m_fMeterPadRatio = (float)(newLeft - (grpVFOB.Right + 8)) / (float)(grpMultimeterMenus.Left - (grpVFOB.Right + 8));

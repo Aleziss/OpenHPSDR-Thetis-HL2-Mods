@@ -3230,8 +3230,11 @@
             this.btnOpenSkinsFolder = new System.Windows.Forms.ButtonTS();
             this.chkModernControls = new System.Windows.Forms.CheckBoxTS(); // VA2CST - modern controls
             this.grpGroupedLayout = new System.Windows.Forms.GroupBoxTS(); // VA2CST - grouped layout
-            this.chkGroupedLayout = new System.Windows.Forms.CheckBoxTS(); // VA2CST - grouped layout
-            this.chkGroupedLayoutCentred = new System.Windows.Forms.CheckBoxTS(); // VA2CST - grouped layout
+            this.radGroupLayoutSpread = new System.Windows.Forms.RadioButtonTS(); // VA2CST - grouped layout
+            this.radGroupLayoutLeft = new System.Windows.Forms.RadioButtonTS(); // VA2CST - grouped layout
+            this.radGroupLayoutCenter = new System.Windows.Forms.RadioButtonTS(); // VA2CST - grouped layout
+            this.radGroupLayoutRight = new System.Windows.Forms.RadioButtonTS(); // VA2CST - grouped layout
+            this.chkExtendSMeter = new System.Windows.Forms.CheckBoxTS(); // VA2CST - grouped layout
             this.btnRemoveSkin = new System.Windows.Forms.ButtonTS();
             this.chkDisablePicDisplayBackgroundImage = new System.Windows.Forms.CheckBoxTS();
             this.comboAppSkin = new System.Windows.Forms.ComboBoxTS();
@@ -53231,41 +53234,85 @@
             // 
             // grpGroupedLayout
             // 
-            this.grpGroupedLayout.Controls.Add(this.chkGroupedLayout);
-            this.grpGroupedLayout.Controls.Add(this.chkGroupedLayoutCentred);
-            this.grpGroupedLayout.Location = new System.Drawing.Point(8, 350);
+            this.grpGroupedLayout.Controls.Add(this.radGroupLayoutSpread);
+            this.grpGroupedLayout.Controls.Add(this.radGroupLayoutLeft);
+            this.grpGroupedLayout.Controls.Add(this.radGroupLayoutCenter);
+            this.grpGroupedLayout.Controls.Add(this.radGroupLayoutRight);
+            this.grpGroupedLayout.Controls.Add(this.chkExtendSMeter);
+            this.grpGroupedLayout.Location = new System.Drawing.Point(8, 345);
             this.grpGroupedLayout.Name = "grpGroupedLayout";
-            this.grpGroupedLayout.Size = new System.Drawing.Size(294, 45);
+            this.grpGroupedLayout.Size = new System.Drawing.Size(294, 62);
             this.grpGroupedLayout.TabIndex = 100;
             this.grpGroupedLayout.TabStop = false;
             this.grpGroupedLayout.Text = "Main Window Layout";
             // 
-            // chkGroupedLayout
+            // radGroupLayoutSpread
             // 
-            this.chkGroupedLayout.AutoSize = true;
-            this.chkGroupedLayout.Image = null;
-            this.chkGroupedLayout.Location = new System.Drawing.Point(6, 19);
-            this.chkGroupedLayout.Name = "chkGroupedLayout";
-            this.chkGroupedLayout.Size = new System.Drawing.Size(67, 17);
-            this.chkGroupedLayout.TabIndex = 0;
-            this.chkGroupedLayout.Text = "Grouped";
-            this.toolTip1.SetToolTip(this.chkGroupedLayout, "Keep the groups of controls together instead of spreading them over the window.\r\nThe extra room stays in one place, for example for containers. Not used when collapsed.");
-            this.chkGroupedLayout.UseVisualStyleBackColor = true;
-            this.chkGroupedLayout.CheckedChanged += new System.EventHandler(this.chkGroupedLayout_CheckedChanged);
+            this.radGroupLayoutSpread.AutoSize = true;
+            this.radGroupLayoutSpread.Checked = true;
+            this.radGroupLayoutSpread.Image = null;
+            this.radGroupLayoutSpread.Location = new System.Drawing.Point(6, 18);
+            this.radGroupLayoutSpread.Name = "radGroupLayoutSpread";
+            this.radGroupLayoutSpread.Size = new System.Drawing.Size(59, 17);
+            this.radGroupLayoutSpread.TabIndex = 0;
+            this.radGroupLayoutSpread.TabStop = true;
+            this.radGroupLayoutSpread.Text = "Spread";
+            this.toolTip1.SetToolTip(this.radGroupLayoutSpread, "Original layout: the groups of controls spread over the window.");
+            this.radGroupLayoutSpread.UseVisualStyleBackColor = true;
+            this.radGroupLayoutSpread.CheckedChanged += new System.EventHandler(this.radGroupLayout_CheckedChanged);
             // 
-            // chkGroupedLayoutCentred
+            // radGroupLayoutLeft
             // 
-            this.chkGroupedLayoutCentred.AutoSize = true;
-            this.chkGroupedLayoutCentred.Enabled = false;
-            this.chkGroupedLayoutCentred.Image = null;
-            this.chkGroupedLayoutCentred.Location = new System.Drawing.Point(112, 19);
-            this.chkGroupedLayoutCentred.Name = "chkGroupedLayoutCentred";
-            this.chkGroupedLayoutCentred.Size = new System.Drawing.Size(69, 17);
-            this.chkGroupedLayoutCentred.TabIndex = 1;
-            this.chkGroupedLayoutCentred.Text = "Centered";
-            this.toolTip1.SetToolTip(this.chkGroupedLayoutCentred, "Checked: the top and bottom groups are in the middle of the window. Unchecked: at the left.");
-            this.chkGroupedLayoutCentred.UseVisualStyleBackColor = true;
-            this.chkGroupedLayoutCentred.CheckedChanged += new System.EventHandler(this.chkGroupedLayout_CheckedChanged);
+            this.radGroupLayoutLeft.AutoSize = true;
+            this.radGroupLayoutLeft.Image = null;
+            this.radGroupLayoutLeft.Location = new System.Drawing.Point(80, 18);
+            this.radGroupLayoutLeft.Name = "radGroupLayoutLeft";
+            this.radGroupLayoutLeft.Size = new System.Drawing.Size(43, 17);
+            this.radGroupLayoutLeft.TabIndex = 1;
+            this.radGroupLayoutLeft.Text = "Left";
+            this.toolTip1.SetToolTip(this.radGroupLayoutLeft, "Groups of controls together, top and bottom groups at the left.\r\nThe extra room stays in one place, for example for containers. Not used when collapsed.");
+            this.radGroupLayoutLeft.UseVisualStyleBackColor = true;
+            this.radGroupLayoutLeft.CheckedChanged += new System.EventHandler(this.radGroupLayout_CheckedChanged);
+            // 
+            // radGroupLayoutCenter
+            // 
+            this.radGroupLayoutCenter.AutoSize = true;
+            this.radGroupLayoutCenter.Image = null;
+            this.radGroupLayoutCenter.Location = new System.Drawing.Point(146, 18);
+            this.radGroupLayoutCenter.Name = "radGroupLayoutCenter";
+            this.radGroupLayoutCenter.Size = new System.Drawing.Size(56, 17);
+            this.radGroupLayoutCenter.TabIndex = 2;
+            this.radGroupLayoutCenter.Text = "Center";
+            this.toolTip1.SetToolTip(this.radGroupLayoutCenter, "Groups of controls together, top and bottom groups in the middle.\r\nNot used when collapsed.");
+            this.radGroupLayoutCenter.UseVisualStyleBackColor = true;
+            this.radGroupLayoutCenter.CheckedChanged += new System.EventHandler(this.radGroupLayout_CheckedChanged);
+            // 
+            // radGroupLayoutRight
+            // 
+            this.radGroupLayoutRight.AutoSize = true;
+            this.radGroupLayoutRight.Image = null;
+            this.radGroupLayoutRight.Location = new System.Drawing.Point(224, 18);
+            this.radGroupLayoutRight.Name = "radGroupLayoutRight";
+            this.radGroupLayoutRight.Size = new System.Drawing.Size(50, 17);
+            this.radGroupLayoutRight.TabIndex = 3;
+            this.radGroupLayoutRight.Text = "Right";
+            this.toolTip1.SetToolTip(this.radGroupLayoutRight, "Groups of controls together, top and bottom groups at the right.\r\nNot used when collapsed.");
+            this.radGroupLayoutRight.UseVisualStyleBackColor = true;
+            this.radGroupLayoutRight.CheckedChanged += new System.EventHandler(this.radGroupLayout_CheckedChanged);
+            // 
+            // chkExtendSMeter
+            // 
+            this.chkExtendSMeter.AutoSize = true;
+            this.chkExtendSMeter.Enabled = false;
+            this.chkExtendSMeter.Image = null;
+            this.chkExtendSMeter.Location = new System.Drawing.Point(6, 39);
+            this.chkExtendSMeter.Name = "chkExtendSMeter";
+            this.chkExtendSMeter.Size = new System.Drawing.Size(101, 17);
+            this.chkExtendSMeter.TabIndex = 4;
+            this.chkExtendSMeter.Text = "Extend S-meter";
+            this.toolTip1.SetToolTip(this.chkExtendSMeter, "With Left or Center: the RX1 meter fills the room up to VFO B, as in the original layout.\r\nUnchecked: fixed width, set by dragging its left edge.");
+            this.chkExtendSMeter.UseVisualStyleBackColor = true;
+            this.chkExtendSMeter.CheckedChanged += new System.EventHandler(this.radGroupLayout_CheckedChanged);
             // VA2CST - grouped layout - end
             // 
             // grpAppSkins
@@ -78041,8 +78088,11 @@
         private CheckBoxTS chkMaintainBackgroundAspectRatio;
         private CheckBoxTS chkModernControls; // VA2CST - modern controls
         private GroupBoxTS grpGroupedLayout; // VA2CST - grouped layout
-        private CheckBoxTS chkGroupedLayout; // VA2CST - grouped layout
-        private CheckBoxTS chkGroupedLayoutCentred; // VA2CST - grouped layout
+        private RadioButtonTS radGroupLayoutSpread; // VA2CST - grouped layout
+        private RadioButtonTS radGroupLayoutLeft; // VA2CST - grouped layout
+        private RadioButtonTS radGroupLayoutCenter; // VA2CST - grouped layout
+        private RadioButtonTS radGroupLayoutRight; // VA2CST - grouped layout
+        private CheckBoxTS chkExtendSMeter; // VA2CST - grouped layout
         private ScrollableControl scrollableControl1;
         private ButtonTS btnWebImage_goto_next;
         private LabelTS lblWebImage_after;

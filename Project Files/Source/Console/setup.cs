@@ -34417,10 +34417,17 @@ namespace Thetis
         // VA2CST - modern controls - end
 
         // VA2CST - grouped layout - begin
-        private void chkGroupedLayout_CheckedChanged(object sender, EventArgs e)
+        private void radGroupLayout_CheckedChanged(object sender, EventArgs e)
         {
-            chkGroupedLayoutCentred.Enabled = chkGroupedLayout.Checked;
-            console.SetGroupedLayout(chkGroupedLayout.Checked, chkGroupedLayoutCentred.Checked);
+            Console.GroupLayout layout;
+            if (radGroupLayoutSpread.Checked) layout = Console.GroupLayout.SPREAD;
+            else if (radGroupLayoutLeft.Checked) layout = Console.GroupLayout.LEFT;
+            else if (radGroupLayoutCenter.Checked) layout = Console.GroupLayout.CENTER;
+            else if (radGroupLayoutRight.Checked) layout = Console.GroupLayout.RIGHT;
+            else return; // between two choices, while the options are loading
+
+            chkExtendSMeter.Enabled = layout == Console.GroupLayout.LEFT || layout == Console.GroupLayout.CENTER;
+            console.SetGroupLayout(layout, chkExtendSMeter.Checked);
         }
         // VA2CST - grouped layout - end
 
