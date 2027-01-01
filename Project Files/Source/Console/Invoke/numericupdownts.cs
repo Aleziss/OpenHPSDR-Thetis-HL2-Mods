@@ -1275,7 +1275,7 @@ namespace System.Windows.Forms
 						return;
 					case WM_CTLCOLOREDIT:
 						// what Windows draws while typing, before our own drawing: same colours, no flash
-						Color face = _modern.FaceColor(_modernBack);
+						Color face = _modern.BoxColor(_modernBack);
 						SetBkColor(m.WParam, ColorTranslator.ToWin32(face));
 						SetTextColor(m.WParam, ColorTranslator.ToWin32(_modern.ReadableText(base.ForeColor, face)));
 						SetDCBrushColor(m.WParam, ColorTranslator.ToWin32(face));
@@ -1306,7 +1306,7 @@ namespace System.Windows.Forms
 					_modernBack = bmp.GetPixel(0, h / 2);
 				}
 
-				Color face = _modern.FaceColor(_modernBack);
+				Color face = _modern.BoxColor(_modernBack);
 				Color text = _modern.ReadableText(base.ForeColor, face);
 				Color arrow = _modern.Arrow(_modernBack), pressed = Thetis.ModernStyle.Mix(arrow, text, 0.7f);
 				if(!base.Enabled)
@@ -1328,7 +1328,7 @@ namespace System.Windows.Forms
 
 				Thetis.ModernStyle.Paint(bmp, delegate(int x, int y, Color old)
 				{
-					Color c = _modern.FacePixel(x, y, w, h, _modernBack, old);
+					Color c = _modern.BoxPixel(x, y, w, h, _modernBack, old);
 					if(tinted > 0)
 						c = Thetis.ModernStyle.Mix(c, tint, tinted * Thetis.ModernStyle.Fill(Thetis.ModernStyle.RoundRectDistance(x, y, inside, 3)));
 					if(y > 3 && y < h - 4)	// line between the number and the arrows

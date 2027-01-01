@@ -296,6 +296,28 @@ namespace Thetis
             return _button != null ? buttonPixel(50, 10, 100, 21, back) : Mix(faceTop(back), faceBottom(back), 0.5f);
         }
 
+        // Small thin numbers are hard to read on the bright reflection of a glass button:
+        // keep the shape of the button, with a softer reflection.
+        private static Color soften(Color c)
+        {
+            const double LIMIT = 40;
+            double l = luminance(c);
+            return l <= LIMIT ? c : Mix(c, Color.Black, (float)(1 - (LIMIT + (l - LIMIT) * 0.3) / l));
+        }
+
+        /// <summary>Same as FacePixel, for the boxes with a number or a small text.</summary>
+        public Color BoxPixel(int x, int y, int w, int h, Color back, Color old)
+        {
+            Color c = FacePixel(x, y, w, h, back, old);
+            return isLight(back) || isLight(FaceColor(back)) ? c : soften(c);
+        }
+
+        public Color BoxColor(Color back)
+        {
+            Color c = FaceColor(back);
+            return isLight(back) || isLight(c) ? c : soften(c);
+        }
+
         /// <summary>Part of the pixel covered by a shape, 0 to 1.</summary>
         public static float Fill(float distance) { return Math.Max(0, Math.Min(1, 0.5f - distance)); }
         public static float Line(float distance, float width)
@@ -597,10 +619,10 @@ namespace Thetis
                 }
                 else
                 {
-                    ModernStyle.Paint(bmp, delegate (int x, int y, Color old) { return _style.FacePixel(x, y, w, h, back, old); });
+                    ModernStyle.Paint(bmp, delegate (int x, int y, Color old) { return _style.BoxPixel(x, y, w, h, back, old); });
                     if (withText)
                     {
-                        Color face = _style.FaceColor(back), text = _style.ReadableText(_control.ForeColor, face);
+                        Color face = _style.BoxColor(back), text = _style.ReadableText(_control.ForeColor, face);
                         if (!_control.Enabled) text = ModernStyle.Mix(text, face, 0.4f);
                         ModernControls.DrawEditText(g, _control, new Point(border, border), text, _style.Selection(back), true);
                     }
