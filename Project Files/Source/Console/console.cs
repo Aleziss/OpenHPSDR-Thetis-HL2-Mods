@@ -37930,14 +37930,20 @@ namespace Thetis
             RIGHT
         }
         private GroupLayout _group_layout = GroupLayout.SPREAD;
-        private bool _extend_smeter = false;            // RX1 meter fills the room next to VFO B, as in the original
+        private bool _extend_smeter = false;            // RX1 meter as wide as in the original placement
         private bool _group_layout_changed = false;     // changed while the display was collapsed
         private int _grouped_meter_width = 0;           // RX1 meter width chosen with its handle, 0 = smallest
 
-        // with RIGHT, VFO B is already next to the meter: there is no room to fill
+        // with RIGHT, VFO B is already next to the meter: there is no room for a larger one
         private bool smeterExtended
         {
             get { return _extend_smeter && _group_layout != GroupLayout.RIGHT; }
+        }
+
+        // left limit of the RX1 meter in the original placement: next to VFO B when the groups are spread
+        private int originalMeterLeftLimit(int h_delta)
+        {
+            return gr_VFOB_basis_location.X + h_delta - (h_delta / 4) + grpVFOB.Width + 8;
         }
 
         public void SetGroupLayout(GroupLayout layout, bool extend_smeter)
@@ -37984,10 +37990,13 @@ namespace Thetis
             grpVFOBetween.Location = new Point(gr_vfobetween_basis_location.X + x, gr_vfobetween_basis_location.Y);
             grpVFOB.Location = new Point(gr_VFOB_basis_location.X + x, gr_VFOB_basis_location.Y);
 
-            // RX1 meter: fixed width at the right, never over VFO B, or extended to VFO B (same formula as the original)
+            // RX1 meter: fixed width at the right, never over VFO B, or same width as the original
             int meter_left;
             if (smeterExtended)
-                meter_left = (grpVFOB.Right + 8) + (int)(m_fMeterPadRatio * (grpMultimeterMenus.Left - (grpVFOB.Right + 8)));
+            {
+                int limit = originalMeterLeftLimit(h_delta);
+                meter_left = Math.Max(grpVFOB.Right + 8, limit + (int)(m_fMeterPadRatio * (grpMultimeterMenus.Left - limit)));
+            }
             else
                 meter_left = Math.Max(grpVFOB.Right + 8, grpMultimeterMenus.Right - Math.Max(_grouped_meter_width, gr_multi_meter_size_basis.Width));
             grpMultimeter.Location = new Point(meter_left, gr_Multimeter_basis_location.Y);
@@ -45487,6 +45496,11 @@ namespace Thetis
                     newLeft = grpMultimeterMenus.Left;
                 }
 
+                // VA2CST - grouped layout - begin
+                if (_group_layout != GroupLayout.SPREAD && smeterExtended)
+                    newLeft = Math.Max(newLeft, originalMeterLeftLimit(h_delta)); // same limit as in the original placement
+                // VA2CST - grouped layout - end
+
                 Rectangle r = new Rectangle(grpMultimeter.Location, grpMultimeter.Size);
 
                 SuspendDrawing(grpMultimeter);
@@ -45505,6 +45519,13 @@ namespace Thetis
                 {
                     // fixed width: the original setting below is not changed (with RIGHT there is no room to choose)
                     if (_group_layout != GroupLayout.RIGHT) _grouped_meter_width = grpMultimeter.Width;
+                }
+                else if (_group_layout != GroupLayout.SPREAD)
+                {
+                    // same setting as the original, measured from the original place of VFO B
+                    int limit = originalMeterLeftLimit(h_delta);
+                    if (grpMultimeterMenus.Left > limit)
+                        m_fMeterPadRatio = (float)(newLeft - limit) / (float)(grpMultimeterMenus.Left - limit);
                 }
                 else
                 // VA2CST - grouped layout - end

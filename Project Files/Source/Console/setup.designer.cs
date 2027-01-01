@@ -53310,7 +53310,7 @@
             this.chkExtendSMeter.Size = new System.Drawing.Size(101, 17);
             this.chkExtendSMeter.TabIndex = 4;
             this.chkExtendSMeter.Text = "Extend S-meter";
-            this.toolTip1.SetToolTip(this.chkExtendSMeter, "With Left or Center: the RX1 meter fills the room up to VFO B, as in the original layout.\r\nUnchecked: fixed width, set by dragging its left edge.");
+            this.toolTip1.SetToolTip(this.chkExtendSMeter, "With Left or Center: the RX1 meter has the same width as in the Spread layout and grows with the window.\r\nUnchecked: fixed width, set by dragging its left edge.");
             this.chkExtendSMeter.UseVisualStyleBackColor = true;
             this.chkExtendSMeter.CheckedChanged += new System.EventHandler(this.radGroupLayout_CheckedChanged);
             // VA2CST - grouped layout - end

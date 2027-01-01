@@ -6,7 +6,7 @@ The version is shown in the Thetis title bar, for example `+ Mods 1 (VA2CST)`.
 ## Mods 4 (in progress)
 
 - **Modern controls (option, off by default):** the drop-down lists, number boxes, text boxes and frames of the main window use the buttons and the colours of the skin, instead of the white Windows look. Works with all skins, nothing to add to them. Setup > Appearance > Skins.
-- **Grouped layout (option, off by default):** the groups of controls of the main window stay together instead of spreading when the window gets larger, so the room for containers is always in the same place. The left and right columns no longer move when RX2 is turned on. Spread (original), Left, Center or Right, and "Extend S-meter" to let the RX1 meter fill the room up to VFO B. Setup > Appearance > General > Main Window Layout.
+- **Grouped layout (option, off by default):** the groups of controls of the main window stay together instead of spreading when the window gets larger, so the room for containers is always in the same place. The left and right columns no longer move when RX2 is turned on. Spread (original), Left, Center or Right, and "Extend S-meter" to keep the RX1 meter as wide as in Spread. Setup > Appearance > General > Main Window Layout.
 
 ## Mods 3 - 2026-12-31 (`v2.10.3.15_va2cst_mods_3`, based on Thetis 2.10.3.15 HL2 by MI0BOT)
 
