@@ -25,9 +25,10 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace Thetis
@@ -132,21 +133,52 @@ namespace Thetis
             return Math.Abs(wanted.GetBrightness() - back.GetBrightness()) < 0.25f ? Text(back) : wanted;
         }
 
-        public static GraphicsPath RoundRect(RectangleF r, float radius)
+        // The shapes are calculated pixel by pixel instead of using the GDI+ paths:
+        // the four corners are then identical, smooth, and the same on every computer.
+
+        public delegate Color PixelFunc(int x, int y, Color old);
+
+        public static void Paint(Bitmap bmp, PixelFunc func)
         {
-            GraphicsPath path = new GraphicsPath();
-            float d = Math.Min(radius * 2, Math.Min(r.Width, r.Height));
-            if (d <= 0)
+            int w = bmp.Width, h = bmp.Height;
+            int[] pixels = new int[w * h];
+            BitmapData data = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadWrite, PixelFormat.Format32bppRgb);
+            try
             {
-                path.AddRectangle(r);
-                return path;
+                // 32 bits per pixel: no padding at the end of the lines
+                Marshal.Copy(data.Scan0, pixels, 0, pixels.Length);
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                        pixels[y * w + x] = func(x, y, Color.FromArgb(pixels[y * w + x] | unchecked((int)0xff000000))).ToArgb();
+                Marshal.Copy(pixels, 0, data.Scan0, pixels.Length);
             }
-            path.AddArc(r.X, r.Y, d, d, 180, 90);
-            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            path.CloseFigure();
-            return path;
+            finally { bmp.UnlockBits(data); }
+        }
+
+        /// <summary>Distance from the centre of pixel (x, y) to the edge of a rounded rectangle, negative inside.</summary>
+        public static float RoundRectDistance(int x, int y, RectangleF r, float radius)
+        {
+            radius = Math.Min(radius, Math.Min(r.Width, r.Height) / 2);
+            float dx = Math.Abs(x + 0.5f - (r.X + r.Width / 2)) - r.Width / 2 + radius;
+            float dy = Math.Abs(y + 0.5f - (r.Y + r.Height / 2)) - r.Height / 2 + radius;
+            float ox = Math.Max(dx, 0), oy = Math.Max(dy, 0);
+            return (float)Math.Sqrt(ox * ox + oy * oy) + Math.Min(Math.Max(dx, dy), 0) - radius;
+        }
+
+        /// <summary>Distance from the centre of pixel (x, y) to a "v" whose tip is at (tipX, tipY).</summary>
+        public static float ArrowDistance(int x, int y, float tipX, float tipY, float size)
+        {
+            float px = Math.Abs(x + 0.5f - tipX), py = tipY - (y + 0.5f);
+            float t = Math.Max(0, Math.Min(size, (px + py) / 2));
+            return (float)Math.Sqrt((px - t) * (px - t) + (py - t) * (py - t));
+        }
+
+        /// <summary>Part of the pixel covered by a shape, 0 to 1.</summary>
+        public static float Fill(float distance) { return Math.Max(0, Math.Min(1, 0.5f - distance)); }
+        public static float Line(float distance, float width)
+        {
+            distance = Math.Abs(distance);
+            return Math.Max(0, Math.Min(distance + 0.5f, width / 2) - Math.Max(distance - 0.5f, -width / 2));
         }
     }
 

@@ -1254,10 +1254,12 @@ namespace System.Windows.Forms
 		private const int MODERN_ITEM_HEIGHT = 17;
 		private const int WM_PAINT = 0x000F;
 		private const int WM_ERASEBKGND = 0x0014;
+		private const int WM_WINDOWPOSCHANGED = 0x0047;
 		private const int WM_NCPAINT = 0x0085;
 		private const int WM_PRINT = 0x0317;
 		private const int WM_PRINTCLIENT = 0x0318;
 		private const int CB_SETITEMHEIGHT = 0x0153;
+		private const int LB_GETTOPINDEX = 0x018E;
 
 		[StructLayout(LayoutKind.Sequential)]
 		private struct RECT { public int left, top, right, bottom; }
@@ -1292,6 +1294,11 @@ namespace System.Windows.Forms
 		[DllImport("user32.dll")] private static extern IntPtr GetWindowDC(IntPtr hWnd);
 		[DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hWnd, IntPtr hdc);
 		[DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+		[DllImport("user32.dll")] private static extern bool InvalidateRect(IntPtr hWnd, IntPtr rect, bool erase);
+		[DllImport("user32.dll")] private static extern int SetWindowRgn(IntPtr hWnd, IntPtr region, bool redraw);
+		[DllImport("gdi32.dll")] private static extern IntPtr CreateRectRgn(int x1, int y1, int x2, int y2);
+		[DllImport("gdi32.dll")] private static extern int CombineRgn(IntPtr dest, IntPtr src1, IntPtr src2, int mode);
+		[DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr obj);
 		[DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] private static extern int SetWindowTheme(IntPtr hWnd, string app, string idList);
 
 		private Thetis.ModernStyle _modern = null;
@@ -1420,6 +1427,7 @@ namespace System.Windows.Forms
 			{
 				_modernChosen = base.SelectedIndex;
 				base.Invalidate();
+				if(_modernOpen && _modernList != null) _modernList.Redraw();
 			}
 			base.OnSelectedIndexChanged(e);
 		}
@@ -1502,18 +1510,16 @@ namespace System.Windows.Forms
 					border = Thetis.ModernStyle.Mix(border, arrow, 0.3f);
 				}
 
-				g.SmoothingMode = Drawing.Drawing2D.SmoothingMode.AntiAlias;
-				using(Drawing.Drawing2D.GraphicsPath path = Thetis.ModernStyle.RoundRect(new RectangleF(0.5f, 0.5f, w - 2, h - 2), _modern.Radius))
-				using(Brush face = new Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0, -1, w, h + 2), top, bottom, 90f))
-				using(Pen pen = new Pen(border))
+				RectangleF box = new RectangleF(1, 1, w - 2, h - 2);	// middle of the border line
+				float radius = Math.Max(0, _modern.Radius - 1);
+				Thetis.ModernStyle.Paint(bmp, delegate(int x, int y, Color old)
 				{
-					g.FillPath(face, path);
-					g.DrawPath(pen, path);
-				}
-
-				float x = w - 10.5f, y = h / 2f - 2f;
-				using(Pen pen = new Pen(arrow, 1.4f))
-					g.DrawLines(pen, new PointF[] { new PointF(x - 3.5f, y), new PointF(x, y + 3.5f), new PointF(x + 3.5f, y) });
+					float d = Thetis.ModernStyle.RoundRectDistance(x, y, box, radius);
+					Color c = Thetis.ModernStyle.Mix(old, Thetis.ModernStyle.Mix(top, bottom, y / (h - 1f)), Thetis.ModernStyle.Fill(d));
+					c = Thetis.ModernStyle.Mix(c, border, Thetis.ModernStyle.Line(d, 1.2f));
+					d = Thetis.ModernStyle.ArrowDistance(x, y, w - 10, h / 2f + 1.5f, 3.1f);
+					return Thetis.ModernStyle.Mix(c, arrow, Thetis.ModernStyle.Line(d, 1.5f));
+				});
 
 				int index = _modernOpen ? _modernChosen : base.SelectedIndex;
 				if(index >= 0 && index < base.Items.Count)
@@ -1540,18 +1546,30 @@ namespace System.Windows.Forms
 				{
 					back = chosen ? _modern.ListActive(_modernBack) : _modern.ListHover(_modernBack);
 					if(chosen && hover) back = Thetis.ModernStyle.Mix(back, _modern.Text(_modernBack), 0.08f);
-					g.SmoothingMode = Drawing.Drawing2D.SmoothingMode.AntiAlias;
-					using(Drawing.Drawing2D.GraphicsPath path = Thetis.ModernStyle.RoundRect(new RectangleF(1.5f, 0, w - 4, h - 1), 3))
-					using(Brush brush = new SolidBrush(back))
-						g.FillPath(brush, path);
-					g.SmoothingMode = Drawing.Drawing2D.SmoothingMode.None;
-					if(chosen)
-						using(Brush brush = new SolidBrush(_modern.Arrow(_modernBack)))
-							g.FillRectangle(brush, 2, 3, 2, h - 7);
+					Color bar = _modern.Arrow(_modernBack);
+					RectangleF line = new RectangleF(1.5f, 0, w - 3, h - 1);
+					RectangleF mark = new RectangleF(1.5f, 3.5f, 1.75f, h - 8);
+					Thetis.ModernStyle.Paint(bmp, delegate(int x, int y, Color old)
+					{
+						Color c = Thetis.ModernStyle.Mix(old, back, Thetis.ModernStyle.Fill(Thetis.ModernStyle.RoundRectDistance(x, y, line, 3)));
+						return !chosen ? c : Thetis.ModernStyle.Mix(c, bar, Thetis.ModernStyle.Fill(Thetis.ModernStyle.RoundRectDistance(x, y, mark, 0.8f)));
+					});
 				}
 
 				TextRenderer.DrawText(g, base.GetItemText(base.Items[e.Index]), base.Font, new Rectangle(7, 0, w - 8, h), _modern.Text(_modernBack),
 					TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+
+				// the round corners of the list go over the first and last lines
+				if(_modernList != null)
+				{
+					Drawing.Size list = _modernList.WindowSize;
+					int left = e.Bounds.X + 1, top = e.Bounds.Y + 1;	// 1 = border of the list
+					if(top < _modern.Radius || top + h > list.Height - _modern.Radius)
+						Thetis.ModernStyle.Paint(bmp, delegate(int x, int y, Color old)
+						{
+							return _modernList.BorderPixel(x + left, y + top, list, old);
+						});
+				}
 
 				e.Graphics.DrawImageUnscaled(bmp, e.Bounds.X, e.Bounds.Y);
 			}
@@ -1563,27 +1581,114 @@ namespace System.Windows.Forms
 			private readonly ComboBoxTS _owner;
 			public ModernListWindow(ComboBoxTS owner) { _owner = owner; }
 
+			private Drawing.Size _regionSize;
+			private int _topIndex = 0;
+
+			public Drawing.Size WindowSize
+			{
+				get
+				{
+					RECT r;
+					return GetWindowRect(Handle, out r) ? new Drawing.Size(r.right - r.left, r.bottom - r.top) : Drawing.Size.Empty;
+				}
+			}
+
+			public void Redraw() { InvalidateRect(Handle, IntPtr.Zero, false); }
+
 			protected override void WndProc(ref Message m)
 			{
 				base.WndProc(ref m);
-				if(m.Msg == WM_NCPAINT)
+				if(_owner._modern == null || Handle == IntPtr.Zero || m.Msg == LB_GETTOPINDEX) return;
+
+				if(m.Msg == WM_WINDOWPOSCHANGED) roundCorners();
+				else if(m.Msg == WM_NCPAINT)
 				{
 					IntPtr hdc = GetWindowDC(m.HWnd);
 					if(hdc == IntPtr.Zero) return;
-					try { drawBorder(m.HWnd, hdc); }
+					try { drawBorder(hdc); }
 					finally { ReleaseDC(m.HWnd, hdc); }
 				}
 				else if(m.Msg == WM_PRINT && ((long)m.LParam & 2) != 0)	// PRF_NONCLIENT, used by the opening animation
-					drawBorder(m.HWnd, m.WParam);
+					drawBorder(m.WParam);
+
+				// scrolling moves the picture of the first and last lines: draw them again
+				if(_owner._modernOpen)
+				{
+					int top = (int)SendMessage(Handle, LB_GETTOPINDEX, IntPtr.Zero, IntPtr.Zero);
+					if(top != _topIndex)
+					{
+						_topIndex = top;
+						Redraw();
+					}
+				}
 			}
 
-			private void drawBorder(IntPtr hWnd, IntPtr hdc)
+			private float distance(int x, int y, Drawing.Size size)
 			{
-				RECT r;
-				if(_owner._modern == null || !GetWindowRect(hWnd, out r)) return;
+				return Thetis.ModernStyle.RoundRectDistance(x, y, new RectangleF(0.5f, 0.5f, size.Width - 1, size.Height - 1), Math.Max(0, _owner._modern.Radius - 1));
+			}
+
+			public Color BorderPixel(int x, int y, Drawing.Size size, Color old)
+			{
+				float d = distance(x, y, size);
+				if(d > 0) old = _owner._modernBack;
+				return Thetis.ModernStyle.Mix(old, _owner._modern.ListBorder(_owner._modernBack), Thetis.ModernStyle.Line(d, 1));
+			}
+
+			// removes the pixels outside of the round corners from the window
+			private void roundCorners()
+			{
+				Drawing.Size size = WindowSize;
+				int n = _owner._modern.Radius;
+				if(size == _regionSize || size.Width <= 2 * n || size.Height <= 2 * n) return;
+				_regionSize = size;
+
+				IntPtr region = CreateRectRgn(0, n, size.Width, size.Height - n);
+				for(int y = 0; y < n; y++)
+				{
+					int x = 0;
+					while(x < n && distance(x, y, size) >= 1) x++;
+					addRow(region, x, y, size.Width - x);
+					addRow(region, x, size.Height - 1 - y, size.Width - x);
+				}
+				if(SetWindowRgn(Handle, region, true) == 0) DeleteObject(region);	// Windows owns the region if it worked
+			}
+
+			private static void addRow(IntPtr region, int x1, int y, int x2)
+			{
+				IntPtr row = CreateRectRgn(x1, y, x2, y + 1);
+				CombineRgn(region, region, row, 2);	// RGN_OR
+				DeleteObject(row);
+			}
+
+			private void drawBorder(IntPtr hdc)
+			{
+				Drawing.Size size = WindowSize;
+				if(size.Width < 2 || size.Height < 2) return;
+				int w = size.Width, h = size.Height, n = _owner._modern.Radius;
+				Color back = _owner._modernBack;
 				using(Graphics g = Graphics.FromHdc(hdc))
-				using(Pen pen = new Pen(_owner._modern.ListBorder(_owner._modernBack)))
-					g.DrawRectangle(pen, 0, 0, r.right - r.left - 1, r.bottom - r.top - 1);
+				using(Brush line = new SolidBrush(_owner._modern.ListBorder(back)))
+				{
+					g.FillRectangle(line, n, 0, w - 2 * n, 1);
+					g.FillRectangle(line, n, h - 1, w - 2 * n, 1);
+					g.FillRectangle(line, 0, n, 1, h - 2 * n);
+					g.FillRectangle(line, w - 1, n, 1, h - 2 * n);
+					for(int i = 0; i < n; i++)	// ends of the lines fade into the corners
+					{
+						using(Brush b = new SolidBrush(BorderPixel(i, 0, size, back)))
+						{
+							g.FillRectangle(b, i, 0, 1, 1);
+							g.FillRectangle(b, w - 1 - i, 0, 1, 1);
+							g.FillRectangle(b, i, h - 1, 1, 1);
+							g.FillRectangle(b, w - 1 - i, h - 1, 1, 1);
+							g.FillRectangle(b, 0, i, 1, 1);
+							g.FillRectangle(b, w - 1, i, 1, 1);
+							g.FillRectangle(b, 0, h - 1 - i, 1, 1);
+							g.FillRectangle(b, w - 1, h - 1 - i, 1, 1);
+						}
+					}
+				}
 			}
 		}
 
