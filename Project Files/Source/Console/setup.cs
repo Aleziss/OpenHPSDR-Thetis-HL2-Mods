@@ -12925,7 +12925,7 @@ namespace Thetis
                 Skin.Restore(comboAppSkin.Text, _skinPath, console);
                 console.UpdateAndromedaSkins();
                 // VA2CST - modern controls - begin
-                ModernControls.Apply(console, _skinPath + "\\" + comboAppSkin.Text);
+                ModernControls.Apply(console, _skinPath + "\\" + comboAppSkin.Text, chkModernControls.Checked);
                 // VA2CST - modern controls - end
             }
 
@@ -34406,6 +34406,15 @@ namespace Thetis
             txtWebImage_background_4char.Enabled = enabled;
             btnWebImage_goto_next.Enabled = enabled;
         }
+
+        // VA2CST - modern controls - begin
+        private void chkModernControls_CheckedChanged(object sender, EventArgs e)
+        {
+            // while the options are loading, comboAppSkin_SelectedIndexChanged does it at the end
+            if (initializing || _skinChanging || _skinPath == "") return;
+            ModernControls.Apply(console, _skinPath + "\\" + comboAppSkin.Text, chkModernControls.Checked);
+        }
+        // VA2CST - modern controls - end
 
         private void chkMaintainBackgroundAspectRatio_CheckedChanged(object sender, EventArgs e)
         {

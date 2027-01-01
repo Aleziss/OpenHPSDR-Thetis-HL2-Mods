@@ -6,8 +6,9 @@
 // change with images: drop-down lists, number boxes, text boxes and
 // frames of the main window.
 //
-// The look is used only when the folder of the current skin contains
-// the file "modern_controls.ini". Without that file, nothing changes.
+// The look is used when the folder of the current skin contains the file
+// "modern_controls.ini", or for all skins with the option "Modern controls"
+// in Setup > Appearance. Otherwise, nothing changes.
 //
 // Copyright (C) 2027 Claude Perreault, VA2CST
 //
@@ -95,10 +96,22 @@ namespace Thetis
             return style;
         }
 
+        private static double luminance(Color c)
+        {
+            return c.R * 0.299 + c.G * 0.587 + c.B * 0.114;
+        }
+
         // light skin = same effect, reversed
         private static bool isLight(Color c)
         {
-            return c.R * 0.299 + c.G * 0.587 + c.B * 0.114 > 128;
+            return luminance(c) > 128;
+        }
+
+        // on a medium grey skin, white text needs a face darker than the skin
+        private static Color faceShift(Color c, int darkSkin, int mediumSkin)
+        {
+            double l = luminance(c);
+            return shift(c, l > 55 && l <= 128 ? mediumSkin : darkSkin);
         }
 
         private static Color shift(Color c, int amount)
@@ -124,12 +137,12 @@ namespace Thetis
             return _colors.TryGetValue(key, out c) ? c : calculated;
         }
 
-        public Color FaceTop(Color back) { return get("face_top", shift(back, 22)); }
-        public Color FaceBottom(Color back) { return get("face_bottom", shift(back, 8)); }
-        public Color Border(Color back) { return get("border", shift(back, 40)); }
-        public Color ListBack(Color back) { return get("list_back", shift(back, 12)); }
+        public Color FaceTop(Color back) { return get("face_top", faceShift(back, 22, -34)); }
+        public Color FaceBottom(Color back) { return get("face_bottom", faceShift(back, 8, -46)); }
+        public Color Border(Color back) { return get("border", faceShift(back, 40, 24)); }
+        public Color ListBack(Color back) { return get("list_back", faceShift(back, 12, -44)); }
         public Color ListBorder(Color back) { return get("list_border", shift(back, 50)); }
-        public Color ListHover(Color back) { return get("list_hover", shift(back, 30)); }
+        public Color ListHover(Color back) { return get("list_hover", faceShift(back, 30, -24)); }
         public Color Text(Color back) { return get("text", isLight(back) ? Color.FromArgb(32, 32, 34) : Color.FromArgb(222, 222, 226)); }
         public Color Arrow(Color back) { return get("arrow", Mix(Text(back), back, 0.2f)); }
         public Color ListActive(Color back) { return get("list_active", Mix(ListBack(back), Arrow(back), 0.2f)); }
@@ -362,10 +375,13 @@ namespace Thetis
         /// <summary>
         /// Call after a skin is loaded. Turns the modern look on or off for the
         /// controls of this form, depending on the skin.
+        /// allSkins = also for the skins without settings file, with calculated colours.
         /// </summary>
-        public static void Apply(Form form, string skinFolder)
+        public static void Apply(Form form, string skinFolder, bool allSkins)
         {
-            apply(form, ModernStyle.Load(skinFolder));
+            ModernStyle style = ModernStyle.Load(skinFolder);
+            if (style == null && allSkins) style = new ModernStyle();
+            apply(form, style);
         }
 
         private static void apply(Control parent, ModernStyle style)

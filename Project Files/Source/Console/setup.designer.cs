@@ -3228,6 +3228,7 @@
             this.grpAppSkins = new System.Windows.Forms.GroupBoxTS();
             this.chkMaintainBackgroundAspectRatio = new System.Windows.Forms.CheckBoxTS();
             this.btnOpenSkinsFolder = new System.Windows.Forms.ButtonTS();
+            this.chkModernControls = new System.Windows.Forms.CheckBoxTS(); // VA2CST - modern controls
             this.btnRemoveSkin = new System.Windows.Forms.ButtonTS();
             this.chkDisablePicDisplayBackgroundImage = new System.Windows.Forms.CheckBoxTS();
             this.comboAppSkin = new System.Windows.Forms.ComboBoxTS();
@@ -53225,6 +53226,7 @@
             // grpAppSkins
             // 
             this.grpAppSkins.Controls.Add(this.chkMaintainBackgroundAspectRatio);
+            this.grpAppSkins.Controls.Add(this.chkModernControls); // VA2CST - modern controls
             this.grpAppSkins.Controls.Add(this.btnOpenSkinsFolder);
             this.grpAppSkins.Controls.Add(this.btnRemoveSkin);
             this.grpAppSkins.Controls.Add(this.chkDisablePicDisplayBackgroundImage);
@@ -53248,6 +53250,20 @@
             this.toolTip1.SetToolTip(this.chkMaintainBackgroundAspectRatio, "Maintain the aspect ratio of he background image if shown");
             this.chkMaintainBackgroundAspectRatio.UseVisualStyleBackColor = true;
             this.chkMaintainBackgroundAspectRatio.CheckedChanged += new System.EventHandler(this.chkMaintainBackgroundAspectRatio_CheckedChanged);
+            // 
+            // chkModernControls - VA2CST - modern controls - begin
+            // 
+            this.chkModernControls.AutoSize = true;
+            this.chkModernControls.Image = null;
+            this.chkModernControls.Location = new System.Drawing.Point(181, 73);
+            this.chkModernControls.Name = "chkModernControls";
+            this.chkModernControls.Size = new System.Drawing.Size(103, 17);
+            this.chkModernControls.TabIndex = 94;
+            this.chkModernControls.Text = "Modern controls";
+            this.toolTip1.SetToolTip(this.chkModernControls, "Lists, number boxes and frames of the main window follow the colours of the skin.\r\nSkins with their own settings (modern_controls.ini) always use them, even when this is off.");
+            this.chkModernControls.UseVisualStyleBackColor = true;
+            this.chkModernControls.CheckedChanged += new System.EventHandler(this.chkModernControls_CheckedChanged);
+            // VA2CST - modern controls - end
             // 
             // btnOpenSkinsFolder
             // 
@@ -77976,6 +77992,7 @@
         private NumericUpDownTS nudWebImage_background_time;
         private CheckBoxTS chkWebImage_background;
         private CheckBoxTS chkMaintainBackgroundAspectRatio;
+        private CheckBoxTS chkModernControls; // VA2CST - modern controls
         private ScrollableControl scrollableControl1;
         private ButtonTS btnWebImage_goto_next;
         private LabelTS lblWebImage_after;
