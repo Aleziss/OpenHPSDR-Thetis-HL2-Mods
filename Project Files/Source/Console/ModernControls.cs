@@ -36,8 +36,9 @@ using System.Windows.Forms;
 namespace Thetis
 {
     /// <summary>
-    /// Colours of the modern look. Any colour missing from the skin file is
-    /// calculated from the skin background found behind the control.
+    /// Modern look of a skin. Lists and boxes use the button of the skin, stretched.
+    /// Any colour missing from the skin file is calculated from the skin background
+    /// found behind the control.
     /// </summary>
     public class ModernStyle
     {
@@ -46,11 +47,34 @@ namespace Thetis
         private readonly Dictionary<string, Color> _colors = new Dictionary<string, Color>(StringComparer.OrdinalIgnoreCase);
         private int _radius = 5;
         private bool _relief = false;
+        private bool _useButton = true;
+        private Bitmap _button = null;      // released button of the skin, used as the face of the lists and boxes
+        private readonly Dictionary<int, int[]> _buttonFaces = new Dictionary<int, int[]>();    // key = height
 
         public int Radius { get { return _radius; } }
 
         /// <summary>true = raised key in a dark slot, like the buttons of the Black Matte skin; false = flat.</summary>
         public bool Relief { get { return _relief; } }
+
+        // ordinary buttons of the main window, same size in Thetis (50 x 23) and without text in the picture
+        private static readonly string[] BUTTONS = new string[] { "chkANF", "chkMUT", "chkBIN", "chkDisplayAVG", "radBand160", "radModeUSB" };
+        private const float BUTTON_RATIO = 50f / 23f;
+
+        /// <summary>Style with calculated colours and the button of the skin.</summary>
+        public ModernStyle(string skinFolder)
+        {
+            foreach (string name in BUTTONS)
+            {
+                string file = Path.Combine(skinFolder, "Console", name + "-0.png");
+                try
+                {
+                    if (!File.Exists(file)) continue;
+                    using (Image image = Image.FromFile(file)) _button = new Bitmap(image);    // copy: the file stays free
+                    return;
+                }
+                catch (Exception ex) { Debug.Print("ModernStyle: " + ex.Message); }
+            }
+        }
 
         /// <summary>Returns null when the skin does not ask for the modern look.</summary>
         public static ModernStyle Load(string skinFolder)
@@ -69,7 +93,7 @@ namespace Thetis
             }
 
             // "name = value", ';' starts a comment, unknown or invalid lines are ignored
-            ModernStyle style = new ModernStyle();
+            ModernStyle style = new ModernStyle(skinFolder);
             foreach (string raw in lines)
             {
                 string line = raw;
@@ -90,6 +114,8 @@ namespace Thetis
                 }
                 else if (key.Equals("relief", StringComparison.OrdinalIgnoreCase))
                     style._relief = value == "1";
+                else if (key.Equals("button", StringComparison.OrdinalIgnoreCase))
+                    style._useButton = value != "0";
                 else if (value.Length == 6 && int.TryParse(value, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out n))
                     style._colors[key] = Color.FromArgb(255, (n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff);
             }
@@ -210,10 +236,55 @@ namespace Thetis
             return Color.FromArgb(Math.Min(255, c.R + amount), Math.Min(255, c.G + amount), Math.Min(255, c.B + amount));
         }
 
+        // colours written in the settings file have priority over the button
+        private bool hasButton { get { return _button != null && _useButton && !_colors.ContainsKey("face_top"); } }
+
+        // the button at this height: lines of pixels, width = height * BUTTON_RATIO
+        private int[] buttonFace(int h, out int width)
+        {
+            width = Math.Max(8, (int)Math.Round(h * BUTTON_RATIO));
+            int[] face;
+            if (_buttonFaces.TryGetValue(h, out face)) return face;
+
+            face = new int[width * h];
+            using (Bitmap bmp = new Bitmap(width, h, PixelFormat.Format32bppArgb))
+            {
+                using (Graphics g = Graphics.FromImage(bmp))
+                using (ImageAttributes attributes = new ImageAttributes())
+                {
+                    g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                    g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy;
+                    attributes.SetWrapMode(System.Drawing.Drawing2D.WrapMode.TileFlipXY);   // clean edges
+                    g.DrawImage(_button, new Rectangle(0, 0, width, h), 0, 0, _button.Width, _button.Height, GraphicsUnit.Pixel, attributes);
+                }
+                BitmapData data = bmp.LockBits(new Rectangle(0, 0, width, h), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+                try { Marshal.Copy(data.Scan0, face, 0, face.Length); }
+                finally { bmp.UnlockBits(data); }
+            }
+            _buttonFaces[h] = face;
+            return face;
+        }
+
+        // the two ends of the button keep their shape, only the middle is stretched
+        private Color buttonPixel(int x, int y, int w, int h, Color old)
+        {
+            int width;
+            int[] face = buttonFace(h, out width);
+            int end = Math.Min(Math.Min(width / 2 - 1, w / 2), 14);
+            float column = x < end ? x : x >= w - end ? width - (w - x)
+                : end + (x - end) * (width - 2f * end - 1) / Math.Max(1, w - 2 * end - 1);
+            int left = (int)column, right = Math.Min(left + 1, width - 1);
+            Color a = Color.FromArgb(face[y * width + left]), b = Color.FromArgb(face[y * width + right]);
+            Color c = Mix(a, b, column - left);
+            return Mix(old, c, (a.A + (b.A - a.A) * (column - left)) / 255f);
+        }
+
         /// <summary>Pixel of a closed list or of a number box, without text and arrows.</summary>
         public Color FacePixel(int x, int y, int w, int h, Color back, Color old)
         {
             if (_relief) return reliefPixel(x, y, w, h, back, old);
+            if (hasButton) return buttonPixel(x, y, w, h, old);
 
             float d = RoundRectDistance(x, y, new RectangleF(1, 1, w - 2, h - 2), Math.Max(0, _radius - 1));
             Color c = Mix(old, Mix(FaceTop(back), FaceBottom(back), y / (h - 1f)), Fill(d));
@@ -241,6 +312,7 @@ namespace Thetis
         /// <summary>Colour in the middle of the face.</summary>
         public Color FaceColor(Color back)
         {
+            if (!_relief && hasButton) return buttonPixel(50, 10, 100, 21, back);
             return _relief ? add(back, 15) : Mix(FaceTop(back), FaceBottom(back), 0.5f);
         }
 
@@ -380,7 +452,7 @@ namespace Thetis
         public static void Apply(Form form, string skinFolder, bool allSkins)
         {
             ModernStyle style = ModernStyle.Load(skinFolder);
-            if (style == null && allSkins) style = new ModernStyle();
+            if (style == null && allSkins) style = new ModernStyle(skinFolder);
             apply(form, style);
         }
 
