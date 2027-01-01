@@ -37918,6 +37918,9 @@ namespace Thetis
             panelModeSpecificCW.Location = new Point(gr_ModeCW_basis_location.X + h_delta - (h_delta / 4), gr_ModeCW_basis_location.Y + v_delta);
             panelModeSpecificDigital.Location = new Point(gr_ModeDig_basis_location.X + h_delta - (h_delta / 4), gr_ModeDig_basis_location.Y + v_delta);
             panelModeSpecificFM.Location = new Point(gr_ModeFM_basis_location.X + h_delta - (h_delta / 4), gr_ModeFM_basis_location.Y + v_delta);
+            // VA2CST - grouped layout - begin
+            if (_group_layout != GroupLayout.SPREAD) placeGroupedModePanels(h_delta, v_delta);
+            // VA2CST - grouped layout - end
         }
         // VA2CST - grouped layout - begin
         // Setup > Appearance > General > Main Window Layout: the groups of controls keep the spacing of the
@@ -37959,16 +37962,32 @@ namespace Thetis
                 ResizeConsole(h_delta, v_delta);
         }
 
+        // how far the top and bottom groups are moved to the right
+        private int groupedOffset(int h_delta)
+        {
+            switch (_group_layout)
+            {
+                case GroupLayout.CENTER: return h_delta / 2;
+                case GroupLayout.RIGHT: return h_delta;
+                default: return 0;
+            }
+        }
+
+        // Also called by moveModeSpecificPanels: SelectModeDependentPanel (Andromeda.cs) places these panels
+        // again at each change of mode and when the display is expanded.
+        private void placeGroupedModePanels(int h_delta, int v_delta)
+        {
+            int x = groupedOffset(h_delta);
+            panelModeSpecificPhone.Location = new Point(gr_ModePhone_basis_location.X + x, gr_ModePhone_basis_location.Y + v_delta);
+            panelModeSpecificCW.Location = new Point(gr_ModeCW_basis_location.X + x, gr_ModeCW_basis_location.Y + v_delta);
+            panelModeSpecificDigital.Location = new Point(gr_ModeDig_basis_location.X + x, gr_ModeDig_basis_location.Y + v_delta);
+            panelModeSpecificFM.Location = new Point(gr_ModeFM_basis_location.X + x, gr_ModeFM_basis_location.Y + v_delta);
+        }
+
         // Called after the normal placement, only when the option is on and the display is expanded.
         private void applyGroupedLayout(int h_delta, int v_delta)
         {
-            int x;
-            switch (_group_layout)
-            {
-                case GroupLayout.CENTER: x = h_delta / 2; break;
-                case GroupLayout.RIGHT: x = h_delta; break;
-                default: x = 0; break;
-            }
+            int x = groupedOffset(h_delta);
 
             // left column: always at the top
             panelPower.Location = gr_power_basis;
@@ -38010,10 +38029,7 @@ namespace Thetis
             panelDisplay2.Location = new Point(gr_display2_basis.X + x, gr_display2_basis.Y + v_delta);
             panelMultiRX.Location = new Point(gr_multirx_basis.X + x, gr_multirx_basis.Y + v_delta);
             grpDisplaySplit.Location = new Point(gr_display_split_basis.X + x, gr_display_split_basis.Y + v_delta);
-            panelModeSpecificPhone.Location = new Point(gr_ModePhone_basis_location.X + x, gr_ModePhone_basis_location.Y + v_delta);
-            panelModeSpecificCW.Location = new Point(gr_ModeCW_basis_location.X + x, gr_ModeCW_basis_location.Y + v_delta);
-            panelModeSpecificDigital.Location = new Point(gr_ModeDig_basis_location.X + x, gr_ModeDig_basis_location.Y + v_delta);
-            panelModeSpecificFM.Location = new Point(gr_ModeFM_basis_location.X + x, gr_ModeFM_basis_location.Y + v_delta);
+            placeGroupedModePanels(h_delta, v_delta);
 
             // RX2 row: follows the bottom block, RX2 meter included
             panelRX2Power.Location = new Point(gr_rx2_enable_basis.X + x, gr_rx2_enable_basis.Y + v_delta);
