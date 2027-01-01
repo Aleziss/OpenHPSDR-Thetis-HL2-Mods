@@ -1252,6 +1252,7 @@ namespace System.Windows.Forms
 		// With no style, every override below goes straight to the original code.
 
 		private const int MODERN_ITEM_HEIGHT = 17;
+		private const int MODERN_MAX_LINES = 16;		// longer lists get a scroll bar
 		private const int WM_PAINT = 0x000F;
 		private const int WM_ERASEBKGND = 0x0014;
 		private const int WM_WINDOWPOSCHANGED = 0x0047;
@@ -1307,7 +1308,6 @@ namespace System.Windows.Forms
 		private int _classicHeight;
 		private int _classicDropDownHeight;
 		private bool _classicIntegralHeight;
-		private bool _modernHot = false;
 		private bool _modernOpen = false;
 		private int _modernChosen = -1;			// chosen item while the list is open; SelectedIndex follows the mouse
 		private Color _modernBack = Color.Black;	// skin colour behind the control
@@ -1402,20 +1402,6 @@ namespace System.Windows.Forms
 			attachModernList();
 		}
 
-		protected override void OnMouseEnter(EventArgs e)
-		{
-			base.OnMouseEnter(e);
-			_modernHot = true;
-			if(_modern != null) base.Invalidate();
-		}
-
-		protected override void OnMouseLeave(EventArgs e)
-		{
-			base.OnMouseLeave(e);
-			_modernHot = false;
-			if(_modern != null) base.Invalidate();
-		}
-
 		protected override void OnDropDown(EventArgs e)
 		{
 			base.OnDropDown(e);
@@ -1423,7 +1409,7 @@ namespace System.Windows.Forms
 
 			_modernChosen = base.SelectedIndex;
 			_modernOpen = true;
-			int lines = Math.Min(Math.Max(base.Items.Count, 1), base.MaxDropDownItems);
+			int lines = Math.Min(Math.Max(base.Items.Count, 1), Math.Max(base.MaxDropDownItems, MODERN_MAX_LINES));
 			base.DropDownHeight = lines * MODERN_ITEM_HEIGHT + 2;
 			if(_modernList != null)	// dark or normal scroll bar
 				SetWindowTheme(_modernList.Handle, _modernBack.GetBrightness() < 0.5f ? "DarkMode_Explorer" : null, null);
@@ -1517,12 +1503,6 @@ namespace System.Windows.Forms
 				{
 					text = Thetis.ModernStyle.Mix(text, bottom, 0.6f);
 					arrow = Thetis.ModernStyle.Mix(arrow, bottom, 0.6f);
-				}
-				else if(_modernHot || _modernOpen)
-				{
-					top = Thetis.ModernStyle.Mix(top, text, 0.06f);
-					bottom = Thetis.ModernStyle.Mix(bottom, text, 0.06f);
-					border = Thetis.ModernStyle.Mix(border, arrow, 0.3f);
 				}
 
 				RectangleF box = new RectangleF(1, 1, w - 2, h - 2);	// middle of the border line
