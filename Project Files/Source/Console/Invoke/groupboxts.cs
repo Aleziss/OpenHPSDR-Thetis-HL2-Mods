@@ -982,6 +982,26 @@ namespace System.Windows.Forms
 			}
 		}
 
+		// Some skins draw the frame in the picture of the group (RX2 meter): do not add a second one.
+		// A frame is a clear line near the bottom, the left or the right side of the picture.
+		private bool pictureHasFrame(Bitmap skin)
+		{
+			if(base.BackgroundImage == null) return false;
+			int w = skin.Width, h = skin.Height;
+			int[] min = { 255, 255, 255 }, max = { 0, 0, 0 };
+			for(int i = 0; i < 10; i++)
+			{
+				Color[] c = { skin.GetPixel(w / 2, h - 1 - i), skin.GetPixel(i, h / 2), skin.GetPixel(w - 1 - i, h / 2) };
+				for(int side = 0; side < 3; side++)
+				{
+					int light = (c[side].R + c[side].G + c[side].B) / 3;
+					min[side] = Math.Min(min[side], light);
+					max[side] = Math.Max(max[side], light);
+				}
+			}
+			return Math.Max(max[0] - min[0], Math.Max(max[1] - min[1], max[2] - min[2])) > 20;
+		}
+
 		protected override void OnPaint(PaintEventArgs e)
 		{
 			int w = base.Width, h = base.Height;
@@ -1026,7 +1046,7 @@ namespace System.Windows.Forms
 				rest.Dispose();
 
 				Color back = skin.GetPixel(w / 2, h - 3);
-				Thetis.ModernStyle.Paint(bmp, delegate(int x, int y, Color old)
+				if(!pictureHasFrame(skin)) Thetis.ModernStyle.Paint(bmp, delegate(int x, int y, Color old)
 				{
 					return title.Width > 0 && y < title.Bottom && x >= title.Left && x < title.Right + 3 ? old : _modern.GroupPixel(x, y, w, h, line, back, old);
 				});

@@ -657,7 +657,7 @@ namespace Thetis
                     if (withText)
                     {
                         Color face = _style.FaceColor(back), text = _style.ReadableText(_control.ForeColor, face);
-                        if (!_control.Enabled) text = ModernStyle.Mix(text, face, 0.6f);
+                        if (!_control.Enabled) text = ModernStyle.Mix(text, face, 0.4f);
                         ModernControls.DrawEditText(g, _control, new Point(border, border), text, _style.Selection(back), true);
                     }
                 }

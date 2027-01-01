@@ -1311,7 +1311,7 @@ namespace System.Windows.Forms
 				Color arrow = _modern.Arrow(_modernBack), pressed = Thetis.ModernStyle.Mix(arrow, text, 0.7f);
 				if(!base.Enabled)
 				{
-					text = Thetis.ModernStyle.Mix(text, face, 0.6f);
+					text = Thetis.ModernStyle.Mix(text, face, 0.4f);
 					arrow = Thetis.ModernStyle.Mix(arrow, face, 0.6f);
 				}
 

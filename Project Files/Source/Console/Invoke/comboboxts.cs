@@ -1489,7 +1489,7 @@ namespace System.Windows.Forms
 				Color text = _modern.ReadableText(base.ForeColor, face);
 				if(!enabled)
 				{
-					text = Thetis.ModernStyle.Mix(text, face, 0.6f);
+					text = Thetis.ModernStyle.Mix(text, face, 0.4f);
 					arrow = Thetis.ModernStyle.Mix(arrow, face, 0.6f);
 				}
 
