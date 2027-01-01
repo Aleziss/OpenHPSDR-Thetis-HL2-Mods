@@ -12924,6 +12924,9 @@ namespace Thetis
             {
                 Skin.Restore(comboAppSkin.Text, _skinPath, console);
                 console.UpdateAndromedaSkins();
+                // VA2CST - modern controls - begin
+                ModernControls.Apply(console, _skinPath + "\\" + comboAppSkin.Text);
+                // VA2CST - modern controls - end
             }
 
             console.CurrentSkin = comboAppSkin.Text;

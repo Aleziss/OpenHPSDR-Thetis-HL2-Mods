@@ -813,6 +813,7 @@
     <Compile Include="setup.designer.cs">
       <DependentUpon>setup.cs</DependentUpon>
     </Compile>
+    <Compile Include="ModernControls.cs" />
     <Compile Include="Skin.cs" />
     <Compile Include="Andromeda\SliderSettingsForm.cs">
       <SubType>Form</SubType>

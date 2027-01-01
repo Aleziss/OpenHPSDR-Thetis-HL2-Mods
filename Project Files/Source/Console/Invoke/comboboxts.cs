@@ -26,6 +26,7 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using System.Runtime.InteropServices; // VA2CST - modern controls
 using System.Runtime.Remoting;
 
 namespace System.Windows.Forms
@@ -1243,5 +1244,350 @@ namespace System.Windows.Forms
 		}
 
 		#endregion
+
+		// VA2CST - modern controls - begin
+		#region Modern look
+
+		// The list is drawn here only when a style is set (see ModernControls.cs).
+		// With no style, every override below goes straight to the original code.
+
+		private const int MODERN_ITEM_HEIGHT = 17;
+		private const int WM_PAINT = 0x000F;
+		private const int WM_ERASEBKGND = 0x0014;
+		private const int WM_NCPAINT = 0x0085;
+		private const int WM_PRINT = 0x0317;
+		private const int WM_PRINTCLIENT = 0x0318;
+		private const int CB_SETITEMHEIGHT = 0x0153;
+
+		[StructLayout(LayoutKind.Sequential)]
+		private struct RECT { public int left, top, right, bottom; }
+
+		[StructLayout(LayoutKind.Sequential)]
+		private struct PAINTSTRUCT
+		{
+			public IntPtr hdc;
+			public int fErase;
+			public RECT rcPaint;
+			public int fRestore;
+			public int fIncUpdate;
+			[MarshalAs(UnmanagedType.ByValArray, SizeConst = 32)] public byte[] rgbReserved;
+		}
+
+		[StructLayout(LayoutKind.Sequential)]
+		private struct COMBOBOXINFO
+		{
+			public int cbSize;
+			public RECT rcItem;
+			public RECT rcButton;
+			public int stateButton;
+			public IntPtr hwndCombo;
+			public IntPtr hwndItem;
+			public IntPtr hwndList;
+		}
+
+		[DllImport("user32.dll")] private static extern IntPtr BeginPaint(IntPtr hWnd, ref PAINTSTRUCT ps);
+		[DllImport("user32.dll")] private static extern bool EndPaint(IntPtr hWnd, ref PAINTSTRUCT ps);
+		[DllImport("user32.dll")] private static extern bool GetComboBoxInfo(IntPtr hWnd, ref COMBOBOXINFO info);
+		[DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+		[DllImport("user32.dll")] private static extern IntPtr GetWindowDC(IntPtr hWnd);
+		[DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hWnd, IntPtr hdc);
+		[DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+		[DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] private static extern int SetWindowTheme(IntPtr hWnd, string app, string idList);
+
+		private Thetis.ModernStyle _modern = null;
+		private DrawMode _classicDrawMode;
+		private int _classicDropDownHeight;
+		private bool _classicIntegralHeight;
+		private bool _modernHot = false;
+		private bool _modernOpen = false;
+		private int _modernChosen = -1;			// chosen item while the list is open; SelectedIndex follows the mouse
+		private Color _modernBack = Color.Black;	// skin colour behind the control
+		private ModernListWindow _modernList = null;
+
+		[Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+		public Thetis.ModernStyle ModernStyle
+		{
+			get { return _modern; }
+			set
+			{
+				if(value != null && base.DropDownStyle != ComboBoxStyle.DropDownList) return;	// not for editable lists
+
+				bool was = _modern != null;
+				_modern = value;
+
+				if(value != null && !was)
+				{
+					_classicDrawMode = base.DrawMode;
+					_classicDropDownHeight = base.DropDownHeight;
+					_classicIntegralHeight = base.IntegralHeight;
+					base.IntegralHeight = false;
+					base.DrawMode = DrawMode.OwnerDrawFixed;
+				}
+				else if(value == null && was)
+				{
+					releaseModernList();
+					base.DrawMode = _classicDrawMode;
+					base.DropDownHeight = _classicDropDownHeight;
+					base.IntegralHeight = _classicIntegralHeight;
+				}
+
+				if(value != null) attachModernList();
+				base.Invalidate();
+			}
+		}
+
+		private void attachModernList()
+		{
+			if(_modern == null || !base.IsHandleCreated) return;
+
+			// taller lines in the open list only, the closed control keeps its height
+			SendMessage(base.Handle, CB_SETITEMHEIGHT, IntPtr.Zero, (IntPtr)MODERN_ITEM_HEIGHT);
+
+			COMBOBOXINFO info = new COMBOBOXINFO();
+			info.cbSize = Marshal.SizeOf(typeof(COMBOBOXINFO));
+			if(!GetComboBoxInfo(base.Handle, ref info) || info.hwndList == IntPtr.Zero) return;
+
+			if(_modernList == null || _modernList.Handle != info.hwndList)
+			{
+				releaseModernList();
+				_modernList = new ModernListWindow(this);
+				_modernList.AssignHandle(info.hwndList);
+			}
+		}
+
+		private void releaseModernList()
+		{
+			if(_modernList == null) return;
+			_modernList.ReleaseHandle();
+			_modernList = null;
+		}
+
+		protected override void OnHandleCreated(EventArgs e)
+		{
+			base.OnHandleCreated(e);
+			attachModernList();
+		}
+
+		protected override void OnHandleDestroyed(EventArgs e)
+		{
+			releaseModernList();
+			base.OnHandleDestroyed(e);
+		}
+
+		protected override void OnFontChanged(EventArgs e)
+		{
+			base.OnFontChanged(e);
+			attachModernList();
+		}
+
+		protected override void OnMouseEnter(EventArgs e)
+		{
+			base.OnMouseEnter(e);
+			_modernHot = true;
+			if(_modern != null) base.Invalidate();
+		}
+
+		protected override void OnMouseLeave(EventArgs e)
+		{
+			base.OnMouseLeave(e);
+			_modernHot = false;
+			if(_modern != null) base.Invalidate();
+		}
+
+		protected override void OnDropDown(EventArgs e)
+		{
+			base.OnDropDown(e);
+			if(_modern == null) return;
+
+			_modernChosen = base.SelectedIndex;
+			_modernOpen = true;
+			int lines = Math.Min(Math.Max(base.Items.Count, 1), base.MaxDropDownItems);
+			base.DropDownHeight = lines * MODERN_ITEM_HEIGHT + 2;
+			if(_modernList != null)	// dark or normal scroll bar
+				SetWindowTheme(_modernList.Handle, _modernBack.GetBrightness() < 0.5f ? "DarkMode_Explorer" : null, null);
+		}
+
+		protected override void OnDropDownClosed(EventArgs e)
+		{
+			_modernOpen = false;
+			base.OnDropDownClosed(e);
+			if(_modern != null) base.Invalidate();
+		}
+
+		protected override void OnSelectedIndexChanged(EventArgs e)
+		{
+			if(_modern != null)
+			{
+				_modernChosen = base.SelectedIndex;
+				base.Invalidate();
+			}
+			base.OnSelectedIndexChanged(e);
+		}
+
+		protected override void OnDrawItem(DrawItemEventArgs e)
+		{
+			if(_modern == null)
+			{
+				base.OnDrawItem(e);
+				return;
+			}
+
+			if((e.State & DrawItemState.ComboBoxEdit) != 0)	// Windows refreshes the closed control
+				drawModernFace(e.Graphics);
+			else if(e.Index >= 0 && e.Index < base.Items.Count && e.Bounds.Width > 0 && e.Bounds.Height > 0)
+				drawModernItem(e);
+		}
+
+		protected override void WndProc(ref Message m)
+		{
+			if(_modern != null)
+			{
+				switch(m.Msg)
+				{
+					case WM_ERASEBKGND:
+						m.Result = (IntPtr)1;
+						return;
+					case WM_PAINT:
+						PAINTSTRUCT ps = new PAINTSTRUCT();
+						IntPtr hdc = BeginPaint(m.HWnd, ref ps);
+						try
+						{
+							if(hdc != IntPtr.Zero)
+								using(Graphics g = Graphics.FromHdc(hdc)) drawModernFace(g);
+						}
+						finally { EndPaint(m.HWnd, ref ps); }
+						m.Result = IntPtr.Zero;
+						return;
+					case WM_PRINTCLIENT:
+						using(Graphics g = Graphics.FromHdc(m.WParam)) drawModernFace(g);
+						m.Result = IntPtr.Zero;
+						return;
+				}
+			}
+			base.WndProc(ref m);
+		}
+
+		private void drawModernFace(Graphics target)
+		{
+			int w = base.ClientSize.Width, h = base.ClientSize.Height;
+			if(w < 4 || h < 4) return;
+
+			using(Bitmap bmp = new Bitmap(w, h, Drawing.Imaging.PixelFormat.Format32bppRgb))
+			using(Graphics g = Graphics.FromImage(bmp))
+			{
+				// the corners show the real skin behind the control, picture included
+				Control parent = base.Parent;
+				if(parent != null)
+				{
+					g.TranslateTransform(-base.Left, -base.Top);
+					using(PaintEventArgs pe = new PaintEventArgs(g, base.Bounds))
+						InvokePaintBackground(parent, pe);
+					g.ResetTransform();
+					_modernBack = bmp.GetPixel(0, h / 2);
+				}
+
+				bool enabled = base.Enabled;
+				Color top = _modern.FaceTop(_modernBack), bottom = _modern.FaceBottom(_modernBack);
+				Color border = _modern.Border(_modernBack), arrow = _modern.Arrow(_modernBack);
+				Color text = _modern.ReadableText(base.ForeColor, bottom);
+				if(!enabled)
+				{
+					text = Thetis.ModernStyle.Mix(text, bottom, 0.6f);
+					arrow = Thetis.ModernStyle.Mix(arrow, bottom, 0.6f);
+				}
+				else if(_modernHot || _modernOpen)
+				{
+					top = Thetis.ModernStyle.Mix(top, text, 0.06f);
+					bottom = Thetis.ModernStyle.Mix(bottom, text, 0.06f);
+					border = Thetis.ModernStyle.Mix(border, arrow, 0.3f);
+				}
+
+				g.SmoothingMode = Drawing.Drawing2D.SmoothingMode.AntiAlias;
+				using(Drawing.Drawing2D.GraphicsPath path = Thetis.ModernStyle.RoundRect(new RectangleF(0.5f, 0.5f, w - 2, h - 2), _modern.Radius))
+				using(Brush face = new Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0, -1, w, h + 2), top, bottom, 90f))
+				using(Pen pen = new Pen(border))
+				{
+					g.FillPath(face, path);
+					g.DrawPath(pen, path);
+				}
+
+				float x = w - 10.5f, y = h / 2f - 2f;
+				using(Pen pen = new Pen(arrow, 1.4f))
+					g.DrawLines(pen, new PointF[] { new PointF(x - 3.5f, y), new PointF(x, y + 3.5f), new PointF(x + 3.5f, y) });
+
+				int index = _modernOpen ? _modernChosen : base.SelectedIndex;
+				if(index >= 0 && index < base.Items.Count)
+					TextRenderer.DrawText(g, base.GetItemText(base.Items[index]), base.Font, new Rectangle(4, 0, w - 20, h), text,
+						TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+
+				target.DrawImageUnscaled(bmp, 0, 0);
+			}
+		}
+
+		private void drawModernItem(DrawItemEventArgs e)
+		{
+			int w = e.Bounds.Width, h = e.Bounds.Height;
+			bool chosen = e.Index == _modernChosen;
+			bool hover = (e.State & DrawItemState.Selected) != 0;
+
+			using(Bitmap bmp = new Bitmap(w, h, Drawing.Imaging.PixelFormat.Format32bppRgb))
+			using(Graphics g = Graphics.FromImage(bmp))
+			{
+				Color back = _modern.ListBack(_modernBack);
+				g.Clear(back);
+
+				if(chosen || hover)
+				{
+					back = chosen ? _modern.ListActive(_modernBack) : _modern.ListHover(_modernBack);
+					if(chosen && hover) back = Thetis.ModernStyle.Mix(back, _modern.Text(_modernBack), 0.08f);
+					g.SmoothingMode = Drawing.Drawing2D.SmoothingMode.AntiAlias;
+					using(Drawing.Drawing2D.GraphicsPath path = Thetis.ModernStyle.RoundRect(new RectangleF(1.5f, 0, w - 4, h - 1), 3))
+					using(Brush brush = new SolidBrush(back))
+						g.FillPath(brush, path);
+					g.SmoothingMode = Drawing.Drawing2D.SmoothingMode.None;
+					if(chosen)
+						using(Brush brush = new SolidBrush(_modern.Arrow(_modernBack)))
+							g.FillRectangle(brush, 2, 3, 2, h - 7);
+				}
+
+				TextRenderer.DrawText(g, base.GetItemText(base.Items[e.Index]), base.Font, new Rectangle(7, 0, w - 8, h), _modern.Text(_modernBack),
+					TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+
+				e.Graphics.DrawImageUnscaled(bmp, e.Bounds.X, e.Bounds.Y);
+			}
+		}
+
+		// border of the open list, normally drawn by Windows
+		private class ModernListWindow : NativeWindow
+		{
+			private readonly ComboBoxTS _owner;
+			public ModernListWindow(ComboBoxTS owner) { _owner = owner; }
+
+			protected override void WndProc(ref Message m)
+			{
+				base.WndProc(ref m);
+				if(m.Msg == WM_NCPAINT)
+				{
+					IntPtr hdc = GetWindowDC(m.HWnd);
+					if(hdc == IntPtr.Zero) return;
+					try { drawBorder(m.HWnd, hdc); }
+					finally { ReleaseDC(m.HWnd, hdc); }
+				}
+				else if(m.Msg == WM_PRINT && ((long)m.LParam & 2) != 0)	// PRF_NONCLIENT, used by the opening animation
+					drawBorder(m.HWnd, m.WParam);
+			}
+
+			private void drawBorder(IntPtr hWnd, IntPtr hdc)
+			{
+				RECT r;
+				if(_owner._modern == null || !GetWindowRect(hWnd, out r)) return;
+				using(Graphics g = Graphics.FromHdc(hdc))
+				using(Pen pen = new Pen(_owner._modern.ListBorder(_owner._modernBack)))
+					g.DrawRectangle(pen, 0, 0, r.right - r.left - 1, r.bottom - r.top - 1);
+			}
+		}
+
+		#endregion
+		// VA2CST - modern controls - end
 	}
 }
