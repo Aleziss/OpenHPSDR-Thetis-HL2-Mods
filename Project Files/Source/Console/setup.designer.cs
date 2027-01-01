@@ -3229,6 +3229,9 @@
             this.chkMaintainBackgroundAspectRatio = new System.Windows.Forms.CheckBoxTS();
             this.btnOpenSkinsFolder = new System.Windows.Forms.ButtonTS();
             this.chkModernControls = new System.Windows.Forms.CheckBoxTS(); // VA2CST - modern controls
+            this.grpGroupedLayout = new System.Windows.Forms.GroupBoxTS(); // VA2CST - grouped layout
+            this.chkGroupedLayout = new System.Windows.Forms.CheckBoxTS(); // VA2CST - grouped layout
+            this.chkGroupedLayoutCentred = new System.Windows.Forms.CheckBoxTS(); // VA2CST - grouped layout
             this.btnRemoveSkin = new System.Windows.Forms.ButtonTS();
             this.chkDisablePicDisplayBackgroundImage = new System.Windows.Forms.CheckBoxTS();
             this.comboAppSkin = new System.Windows.Forms.ComboBoxTS();
@@ -5407,6 +5410,7 @@
             this.groupBoxTS12.SuspendLayout();
             this.grpDisplayPeakCursor.SuspendLayout();
             this.grpAppSkins.SuspendLayout();
+            this.grpGroupedLayout.SuspendLayout(); // VA2CST - grouped layout
             this.grpAppearanceBand.SuspendLayout();
             this.grpAppearanceVFO.SuspendLayout();
             this.tpAppearanceDisplay.SuspendLayout();
@@ -52822,6 +52826,7 @@
             this.tpAppearanceGeneral.Controls.Add(this.btnSkinExport);
             this.tpAppearanceGeneral.Controls.Add(this.grpDisplayPeakCursor);
             this.tpAppearanceGeneral.Controls.Add(this.grpAppSkins);
+            this.tpAppearanceGeneral.Controls.Add(this.grpGroupedLayout); // VA2CST - grouped layout
             this.tpAppearanceGeneral.Controls.Add(this.grpAppearanceBand);
             this.tpAppearanceGeneral.Controls.Add(this.grpAppearanceVFO);
             this.tpAppearanceGeneral.Location = new System.Drawing.Point(4, 22);
@@ -53222,6 +53227,46 @@
             this.lblPeakText.Size = new System.Drawing.Size(59, 13);
             this.lblPeakText.TabIndex = 65;
             this.lblPeakText.Text = "Peak Text:";
+            // VA2CST - grouped layout - begin
+            // 
+            // grpGroupedLayout
+            // 
+            this.grpGroupedLayout.Controls.Add(this.chkGroupedLayout);
+            this.grpGroupedLayout.Controls.Add(this.chkGroupedLayoutCentred);
+            this.grpGroupedLayout.Location = new System.Drawing.Point(8, 350);
+            this.grpGroupedLayout.Name = "grpGroupedLayout";
+            this.grpGroupedLayout.Size = new System.Drawing.Size(294, 45);
+            this.grpGroupedLayout.TabIndex = 100;
+            this.grpGroupedLayout.TabStop = false;
+            this.grpGroupedLayout.Text = "Main Window Layout";
+            // 
+            // chkGroupedLayout
+            // 
+            this.chkGroupedLayout.AutoSize = true;
+            this.chkGroupedLayout.Image = null;
+            this.chkGroupedLayout.Location = new System.Drawing.Point(6, 19);
+            this.chkGroupedLayout.Name = "chkGroupedLayout";
+            this.chkGroupedLayout.Size = new System.Drawing.Size(67, 17);
+            this.chkGroupedLayout.TabIndex = 0;
+            this.chkGroupedLayout.Text = "Grouped";
+            this.toolTip1.SetToolTip(this.chkGroupedLayout, "Keep the groups of controls together instead of spreading them over the window.\r\nThe extra room stays in one place, for example for containers. Not used when collapsed.");
+            this.chkGroupedLayout.UseVisualStyleBackColor = true;
+            this.chkGroupedLayout.CheckedChanged += new System.EventHandler(this.chkGroupedLayout_CheckedChanged);
+            // 
+            // chkGroupedLayoutCentred
+            // 
+            this.chkGroupedLayoutCentred.AutoSize = true;
+            this.chkGroupedLayoutCentred.Enabled = false;
+            this.chkGroupedLayoutCentred.Image = null;
+            this.chkGroupedLayoutCentred.Location = new System.Drawing.Point(112, 19);
+            this.chkGroupedLayoutCentred.Name = "chkGroupedLayoutCentred";
+            this.chkGroupedLayoutCentred.Size = new System.Drawing.Size(69, 17);
+            this.chkGroupedLayoutCentred.TabIndex = 1;
+            this.chkGroupedLayoutCentred.Text = "Centered";
+            this.toolTip1.SetToolTip(this.chkGroupedLayoutCentred, "Checked: the top and bottom groups are in the middle of the window. Unchecked: at the left.");
+            this.chkGroupedLayoutCentred.UseVisualStyleBackColor = true;
+            this.chkGroupedLayoutCentred.CheckedChanged += new System.EventHandler(this.chkGroupedLayout_CheckedChanged);
+            // VA2CST - grouped layout - end
             // 
             // grpAppSkins
             // 
@@ -73495,6 +73540,8 @@
             this.grpDisplayPeakCursor.PerformLayout();
             this.grpAppSkins.ResumeLayout(false);
             this.grpAppSkins.PerformLayout();
+            this.grpGroupedLayout.ResumeLayout(false); // VA2CST - grouped layout
+            this.grpGroupedLayout.PerformLayout(); // VA2CST - grouped layout
             this.grpAppearanceBand.ResumeLayout(false);
             this.grpAppearanceVFO.ResumeLayout(false);
             this.tpAppearanceDisplay.ResumeLayout(false);
@@ -77993,6 +78040,9 @@
         private CheckBoxTS chkWebImage_background;
         private CheckBoxTS chkMaintainBackgroundAspectRatio;
         private CheckBoxTS chkModernControls; // VA2CST - modern controls
+        private GroupBoxTS grpGroupedLayout; // VA2CST - grouped layout
+        private CheckBoxTS chkGroupedLayout; // VA2CST - grouped layout
+        private CheckBoxTS chkGroupedLayoutCentred; // VA2CST - grouped layout
         private ScrollableControl scrollableControl1;
         private ButtonTS btnWebImage_goto_next;
         private LabelTS lblWebImage_after;

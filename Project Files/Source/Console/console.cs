@@ -3278,6 +3278,7 @@ namespace Thetis
             a.Add("vfob_filter/" + ((int)vfob_filter).ToString());
 
             a.Add("RX1MeterPaddingRatio/" + m_fMeterPadRatio.ToString());
+            a.Add("GroupedMeterWidth/" + _grouped_meter_width.ToString()); // VA2CST - grouped layout
 
             Rectangle r = new Rectangle(this.Left, this.Top, this.Width, this.Height);
             if (this.WindowState == FormWindowState.Maximized)
@@ -4148,6 +4149,11 @@ namespace Thetis
                     case "RX1MeterPaddingRatio":
                         m_fMeterPadRatio = float.Parse(val);
                         break;
+                    // VA2CST - grouped layout - begin
+                    case "GroupedMeterWidth":
+                        int.TryParse(val, out _grouped_meter_width);
+                        break;
+                    // VA2CST - grouped layout - end
                     case "console_top":
                         num = Int32.Parse(val);
                         bNeedUpdate = true;
@@ -37913,6 +37919,83 @@ namespace Thetis
             panelModeSpecificDigital.Location = new Point(gr_ModeDig_basis_location.X + h_delta - (h_delta / 4), gr_ModeDig_basis_location.Y + v_delta);
             panelModeSpecificFM.Location = new Point(gr_ModeFM_basis_location.X + h_delta - (h_delta / 4), gr_ModeFM_basis_location.Y + v_delta);
         }
+        // VA2CST - grouped layout - begin
+        // Option "Grouped" (Setup > Appearance > General): the groups of controls keep the spacing of the
+        // smallest window instead of spreading over the window. The extra room stays in one place.
+        private bool _grouped_layout = false;
+        private bool _grouped_layout_centred = false;
+        private bool _grouped_layout_changed = false;   // changed while the display was collapsed
+        private int _grouped_meter_width = 0;           // RX1 meter width chosen with its handle, 0 = smallest
+
+        public void SetGroupedLayout(bool grouped, bool centred)
+        {
+            if (grouped == _grouped_layout && centred == _grouped_layout_centred) return;
+
+            _grouped_layout = grouped;
+            _grouped_layout_centred = centred;
+
+            if (collapsedDisplay)
+                _grouped_layout_changed = true; // done by ExpandDisplay
+            else
+                ResizeConsole(h_delta, v_delta);
+        }
+
+        // Called after the normal placement, only when the option is on and the display is expanded.
+        private void applyGroupedLayout(int h_delta, int v_delta)
+        {
+            int x = _grouped_layout_centred ? h_delta / 2 : 0;
+
+            // left column: always at the top
+            panelPower.Location = gr_power_basis;
+            panelOptions.Location = gr_options_basis;
+            panelSoundControls.Location = gr_sound_controls_basis;
+            chkSquelch.Location = chk_squelch_basis;
+            picSquelch.Location = pic_sql_basis;
+            ptbSquelch.Location = tb_sql_basis;
+
+            // right column: always at the top
+            panelBandHF.Location = new Point(gr_BandHF_basis_location.X + h_delta, gr_BandHF_basis_location.Y);
+            panelBandGEN.Location = new Point(gr_BandGEN_basis_location.X + h_delta, gr_BandGEN_basis_location.Y);
+            panelBandVHF.Location = new Point(gr_BandVHF_basis_location.X + h_delta, gr_BandVHF_basis_location.Y);
+            panelMode.Location = new Point(gr_Mode_basis_location.X + h_delta, gr_Mode_basis_location.Y);
+            panelFilter.Location = new Point(gr_filter_basis_location.X + h_delta, gr_filter_basis_location.Y);
+
+            // top block
+            grpVFOA.Location = new Point(gr_VFOA_basis_location.X + x, gr_VFOA_basis_location.Y);
+            grpVFOBetween.Location = new Point(gr_vfobetween_basis_location.X + x, gr_vfobetween_basis_location.Y);
+            grpVFOB.Location = new Point(gr_VFOB_basis_location.X + x, gr_VFOB_basis_location.Y);
+
+            // RX1 meter: fixed width at the right, never over VFO B
+            int meter_width = Math.Max(_grouped_meter_width, gr_multi_meter_size_basis.Width);
+            int meter_left = Math.Max(grpVFOB.Right + 8, grpMultimeterMenus.Right - meter_width);
+            grpMultimeter.Location = new Point(meter_left, gr_Multimeter_basis_location.Y);
+            grpMultimeter.Size = new Size(grpMultimeterMenus.Right - meter_left, gr_multi_meter_size_basis.Height);
+            txtMultiText.Size = new Size(grpMultimeter.Size.Width - (gr_multi_meter_size_basis.Width - txt_multi_text_size_basis.Width), txt_multi_text_size_basis.Height);
+            picMultiMeterDigital.Size = new Size(grpMultimeter.Size.Width - (gr_multi_meter_size_basis.Width - pic_multi_meter_size_basis.Width), pic_multi_meter_size_basis.Height);
+
+            // bottom block
+            panelVFO.Location = new Point(gr_VFO_basis_location.X + x, gr_VFO_basis_location.Y + v_delta);
+            panelDSP.Location = new Point(gr_dsp_basis.X + x, gr_dsp_basis.Y + v_delta);
+            panelDisplay2.Location = new Point(gr_display2_basis.X + x, gr_display2_basis.Y + v_delta);
+            panelMultiRX.Location = new Point(gr_multirx_basis.X + x, gr_multirx_basis.Y + v_delta);
+            grpDisplaySplit.Location = new Point(gr_display_split_basis.X + x, gr_display_split_basis.Y + v_delta);
+            panelModeSpecificPhone.Location = new Point(gr_ModePhone_basis_location.X + x, gr_ModePhone_basis_location.Y + v_delta);
+            panelModeSpecificCW.Location = new Point(gr_ModeCW_basis_location.X + x, gr_ModeCW_basis_location.Y + v_delta);
+            panelModeSpecificDigital.Location = new Point(gr_ModeDig_basis_location.X + x, gr_ModeDig_basis_location.Y + v_delta);
+            panelModeSpecificFM.Location = new Point(gr_ModeFM_basis_location.X + x, gr_ModeFM_basis_location.Y + v_delta);
+
+            // RX2 row: follows the bottom block (VFO B band stays at the left, RX2 meter at the right)
+            panelRX2Mixer.Location = new Point(gr_rx2_mixer_basis.X + x, gr_rx2_mixer_basis.Y + v_delta);
+            panelRX2RF.Location = new Point(gr_rx2_rf_basis.X + x, gr_rx2_rf_basis.Y + v_delta);
+            chkRX2Squelch.Location = new Point(chk_rx2_squelch_basis.X + x, chk_rx2_squelch_basis.Y + v_delta);
+            ptbRX2Squelch.Location = new Point(tb_rx2_squelch_basis.X + x, tb_rx2_squelch_basis.Y + v_delta);
+            picRX2Squelch.Location = new Point(pic_rx2_squelch_basis.X + x, pic_rx2_squelch_basis.Y + v_delta);
+            panelRX2DSP.Location = new Point(gr_rx2_dsp_basis.X + x, gr_rx2_dsp_basis.Y + v_delta);
+            panelRX2Display.Location = new Point(gr_rx2_display_basis.X + x, gr_rx2_display_basis.Y + v_delta);
+            panelRX2Mode.Location = new Point(gr_RX2Mode_basis_location.X + x, gr_RX2Mode_basis_location.Y + v_delta);
+            panelRX2Filter.Location = new Point(gr_rx2_filter_basis.X + x, gr_rx2_filter_basis.Y + v_delta);
+        }
+        // VA2CST - grouped layout - end
         private void ResizeConsole(int h_delta, int v_delta)
         {
             // MW0LGE changes made to this function so that RX1 meter fills space to right of VFOB box, also delay repaint until all controls moved
@@ -38000,6 +38083,10 @@ namespace Thetis
                 picRX2Squelch.Location = new Point(pic_rx2_squelch_basis.X + (int)(h_delta * 0.164), pic_rx2_squelch_basis.Y + v_delta);
 
                 panelRX2Mixer.Location = new Point(gr_rx2_mixer_basis.X + (int)(h_delta * 0.078), gr_rx2_mixer_basis.Y + v_delta);
+
+                // VA2CST - grouped layout - begin
+                if (_grouped_layout && !this.collapsedDisplay) applyGroupedLayout(h_delta, v_delta);
+                // VA2CST - grouped layout - end
 
                 MeterManager.SetPositionOfDockedMeters();
             }
@@ -42498,6 +42585,17 @@ namespace Thetis
             panelRX2Mode.Location = new Point(gr_RX2Mode_basis_location.X + (int)(h_delta * 0.492), gr_RX2Mode_basis_location.Y + v_delta);
             panelRX2Mode.Size = gr_RX2Mode_basis_size;
 
+            // VA2CST - grouped layout - begin
+            if (_grouped_layout_changed)
+            {
+                // the option was changed while collapsed: place everything again
+                _grouped_layout_changed = false;
+                ResizeConsole(h_delta, v_delta);
+            }
+            else if (_grouped_layout)
+                applyGroupedLayout(h_delta, v_delta);
+            // VA2CST - grouped layout - end
+
             radModeLSB.Location = rad_mode_lsb_basis;
             radModeUSB.Location = rad_mode_usb_basis;
             radModeDSB.Location = rad_mode_dsb_basis;
@@ -45380,6 +45478,11 @@ namespace Thetis
                 this.Invalidate(r, true);
                 this.Update();
 
+                // VA2CST - grouped layout - begin
+                if (_grouped_layout)
+                    _grouped_meter_width = grpMultimeter.Width; // the normal layout keeps its own setting
+                else
+                // VA2CST - grouped layout - end
                 m_fMeterPadRatio = (float)(newLeft - (grpVFOB.Right + 8)) / (float)(grpMultimeterMenus.Left - (grpVFOB.Right + 8));
             }
         }

@@ -34416,6 +34416,14 @@ namespace Thetis
         }
         // VA2CST - modern controls - end
 
+        // VA2CST - grouped layout - begin
+        private void chkGroupedLayout_CheckedChanged(object sender, EventArgs e)
+        {
+            chkGroupedLayoutCentred.Enabled = chkGroupedLayout.Checked;
+            console.SetGroupedLayout(chkGroupedLayout.Checked, chkGroupedLayoutCentred.Checked);
+        }
+        // VA2CST - grouped layout - end
+
         private void chkMaintainBackgroundAspectRatio_CheckedChanged(object sender, EventArgs e)
         {
             Display.MaintainBackgroundAspectRatio = chkMaintainBackgroundAspectRatio.Checked;
