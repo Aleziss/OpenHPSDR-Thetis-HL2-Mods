@@ -1294,6 +1294,7 @@ namespace System.Windows.Forms
 		[DllImport("user32.dll")] private static extern IntPtr GetWindowDC(IntPtr hWnd);
 		[DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hWnd, IntPtr hdc);
 		[DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+		[DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int w, int h, int flags);
 		[DllImport("user32.dll")] private static extern bool InvalidateRect(IntPtr hWnd, IntPtr rect, bool erase);
 		[DllImport("user32.dll")] private static extern int SetWindowRgn(IntPtr hWnd, IntPtr region, bool redraw);
 		[DllImport("gdi32.dll")] private static extern IntPtr CreateRectRgn(int x1, int y1, int x2, int y2);
@@ -1303,6 +1304,7 @@ namespace System.Windows.Forms
 
 		private Thetis.ModernStyle _modern = null;
 		private DrawMode _classicDrawMode;
+		private int _classicHeight;
 		private int _classicDropDownHeight;
 		private bool _classicIntegralHeight;
 		private bool _modernHot = false;
@@ -1324,6 +1326,7 @@ namespace System.Windows.Forms
 
 				if(value != null && !was)
 				{
+					_classicHeight = base.Height;
 					_classicDrawMode = base.DrawMode;
 					_classicDropDownHeight = base.DropDownHeight;
 					_classicIntegralHeight = base.IntegralHeight;
@@ -1347,7 +1350,19 @@ namespace System.Windows.Forms
 		{
 			if(_modern == null || !base.IsHandleCreated) return;
 
-			// taller lines in the open list only, the closed control keeps its height
+			// Windows can make an owner drawn list a little lower: put the original height back
+			RECT r;
+			int field = _classicHeight - 6;	// 6 = borders, adjusted below if this is not exact
+			for(int i = 0; i < 3 && GetWindowRect(base.Handle, out r) && r.bottom - r.top != _classicHeight; i++)
+			{
+				if(i > 0) field += _classicHeight - (r.bottom - r.top);
+				if(field <= 0) break;
+				SendMessage(base.Handle, CB_SETITEMHEIGHT, (IntPtr)(-1), (IntPtr)field);
+				// apply the new height now (SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE), then measure again
+				SetWindowPos(base.Handle, IntPtr.Zero, 0, 0, r.right - r.left, _classicHeight, 0x0016);
+			}
+
+			// taller lines in the open list only
 			SendMessage(base.Handle, CB_SETITEMHEIGHT, IntPtr.Zero, (IntPtr)MODERN_ITEM_HEIGHT);
 
 			COMBOBOXINFO info = new COMBOBOXINFO();
