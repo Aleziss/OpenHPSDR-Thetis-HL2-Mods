@@ -470,6 +470,7 @@ namespace Thetis
 
         private void detach()
         {
+            _style = null;
             _control.HandleCreated -= handleCreated;
             _control.BackColorChanged -= backColorChanged;
             if (_zOrder >= 0 && _control.Parent != null) _control.Parent.Controls.SetChildIndex(_control, _zOrder);
@@ -494,6 +495,12 @@ namespace Thetis
 
         protected override void WndProc(ref Message m)
         {
+            if (_style == null)
+            {
+                base.WndProc(ref m);
+                return;
+            }
+
             switch (m.Msg)
             {
                 case WM_NCPAINT:
